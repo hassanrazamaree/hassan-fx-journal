@@ -1551,9 +1551,16 @@ function renderPage(){
 // ── CHALLENGES — 3 AUTO-PROGRESSING STEPS ────────────────
 const CHALLENGE_DAYS = 30;
 const CHALLENGE_STEPS = [
-  { num:1, start:5000,  target:10000, backup:0,    label:'Step 1 · $50 → $100' },
-  { num:2, start:5000,  target:15000, backup:5000, label:'Step 2 · $50 → $150' },
-  { num:3, start:10000, target:30000, backup:10000,label:'Step 3 · $100 → $300' },
+  { num:1,  start:3000,   target:5000,   backup:0,      withdraw:2500,  label:'Round 1 · $30 → $50' },
+  { num:2,  start:2500,   target:5000,   backup:2500,   withdraw:0,     label:'Round 2 · $25 → $50' },
+  { num:3,  start:5000,   target:7500,   backup:5000,   withdraw:2500,  label:'Round 3 · $50 → $75' },
+  { num:4,  start:5000,   target:10000,  backup:7500,   withdraw:2500,  label:'Round 4 · $50 → $100' },
+  { num:5,  start:7500,   target:17500,  backup:10000,  withdraw:2500,  label:'Round 5 · $75 → $175' },
+  { num:6,  start:15000,  target:30000,  backup:20000,  withdraw:10000, label:'Round 6 · $150 → $300' },
+  { num:7,  start:20000,  target:50000,  backup:35000,  withdraw:15000, label:'Round 7 · $200 → $500' },
+  { num:8,  start:35000,  target:50000,  backup:42500,  withdraw:7500,  label:'Round 8 · $350 → $500' },
+  { num:9,  start:40000,  target:100000, backup:72500,  withdraw:27500, label:'Round 9 · $400 → $1,000' },
+  { num:10, start:70000,  target:150000, backup:112500, withdraw:37500, label:'Round 10 · $700 → $1,500' },
 ];
 const CHALLENGE_DAILY_TARGET_PCT = 0.10; // used just for display, not enforced
 
@@ -1662,7 +1669,7 @@ async function renderChallenge(){
         <div class="phase-num ${numClass}">${step.num}</div>
         <div class="phase-card-title">
           <div class="pct-name">${step.label}</div>
-          <div class="pct-range">Backup: $${(step.backup/100).toFixed(0)} &nbsp;·&nbsp; ${st.filled} days logged</div>
+          <div class="pct-range">Backup after: $${(step.backup/100).toFixed(0)} &nbsp;·&nbsp; ${st.filled} days logged</div>
         </div>
         <button class="phase-status-badge ${statusClass}" ${unlocked?`onclick="switchChallengeStep(${i})"`:'disabled'}>${statusLabel}</button>
       </div>
@@ -1671,7 +1678,8 @@ async function renderChallenge(){
           <div class="pm-item"><div class="pm-label">Start</div><div class="pm-range">${step.start}¢ ($${(step.start/100).toFixed(0)})</div></div>
           <div class="pm-item"><div class="pm-label">Target</div><div class="pm-range">${step.target}¢ ($${(step.target/100).toFixed(0)})</div></div>
           <div class="pm-item"><div class="pm-label">Current</div><div class="pm-range" style="color:${st.done?'var(--green)':'var(--gold)'}">${st.lastBal}¢ ($${(st.lastBal/100).toFixed(2)})</div></div>
-          <div class="pm-item"><div class="pm-label">Backup</div><div class="pm-range" style="color:var(--blue)">$${(step.backup/100).toFixed(0)}</div></div>
+          <div class="pm-item"><div class="pm-label">Withdraw</div><div class="pm-range" style="color:var(--red)">$${(step.withdraw/100).toFixed(0)}</div></div>
+          <div class="pm-item"><div class="pm-label">Backup After</div><div class="pm-range" style="color:var(--blue)">$${(step.backup/100).toFixed(0)}</div></div>
         </div>
         <div class="prog-track" style="margin-top:8px">
           <div class="prog-fill" style="width:${st.prog}%;background:${st.done?'var(--green)':'linear-gradient(90deg,var(--gold),var(--gold2))'}"></div>
@@ -1684,8 +1692,7 @@ async function renderChallenge(){
 
     if(st.done && i<CHALLENGE_STEPS.length-1){
       const nextStep = CHALLENGE_STEPS[i+1];
-      const withdrawAmt = (step.target-step.start)/100 - (nextStep.start/100 - step.start/100)+ (step.start/100);
-      // Simplify: withdraw = target - next step start (in dollars)
+      const wd = step.withdraw/100;
       const wd = (step.target - nextStep.start)/100;
       html+=`<div class="phase-card fade-in" style="border-color:var(--gold);background:linear-gradient(135deg,#1a1200,#0e1523);">
         <div class="phase-card-body" style="text-align:center;padding:1.25rem">
@@ -1737,7 +1744,7 @@ async function renderChallenge(){
     </div>
     <div class="form-actions">
       <button class="btn btn-gold" id="wd-btn" onclick="submitWithdraw(${activeChallengeStep})">💸 Withdraw</button>
-      <span style="font-size:11px;color:var(--text3)"></span>
+      <span style="font-size:11px;color:var(--text3)">Balance auto-adjusts. Recorded for history.</span>
     </div>
   </div>
 
