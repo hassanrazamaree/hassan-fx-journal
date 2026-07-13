@@ -1693,7 +1693,6 @@ async function renderChallenge(){
     if(st.done && i<CHALLENGE_STEPS.length-1){
       const nextStep = CHALLENGE_STEPS[i+1];
       const wd = step.withdraw/100;
-      const wd = (step.target - nextStep.start)/100;
       html+=`<div class="phase-card fade-in" style="border-color:var(--gold);background:linear-gradient(135deg,#1a1200,#0e1523);">
         <div class="phase-card-body" style="text-align:center;padding:1.25rem">
           <div style="font-size:22px;margin-bottom:6px">🎉</div>
