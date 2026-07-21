@@ -645,6 +645,16 @@ function renderTabs(){
   dt.onclick=()=>goTo(-4);
   nav.appendChild(dt);
 
+  // H1 Standard Deviation tab
+  const h1=document.createElement('button');
+  h1.className='mtab'+(cur===-5?' active':'');
+  h1.style.borderColor='var(--purple)';
+  h1.style.color=cur===-5?'#fff':'var(--purple)';
+  h1.style.background=cur===-5?'var(--purple)':'transparent';
+  h1.textContent='📐 H1 SD';
+  h1.onclick=()=>goTo(-5);
+  nav.appendChild(h1);
+
   // Month tabs based on activePhase
   const months=getActivePhasemonths();
   months.forEach((m,i)=>{
@@ -1540,7 +1550,8 @@ async function removeTrade(id, btn){
 function renderPage(){
   updateTopbar();
   renderTabs();
-  if(cur===-4) renderDiscipline();
+  if(cur===-5) renderH1SD();
+  else if(cur===-4) renderDiscipline();
   else if(cur===-3) renderChallenge();
   else if(cur===-2) renderPhasePlan();
   else if(cur===-1) renderOverview();
@@ -2335,6 +2346,224 @@ async function renderDiscipline(){
     </div>
   </div>`;
   document.getElementById('mainContent').innerHTML = html;
+}
+
+// ── H1 STANDARD DEVIATION — FORWARD TEST TABLE ────────────
+let h1sdData = null; // cached h1_sd_trades array
+
+async function loadH1SDData(force){
+  if(h1sdData && !force) return h1sdData;
+  try{
+    const res = await fetch(`${SB_URL}/rest/v1/h1_sd_trades?select=*&order=trade_date.desc,created_at.desc`,{headers:HEADERS});
+    if(!res.ok){ h1sdData=[]; return h1sdData; }
+    h1sdData = await res.json();
+    return h1sdData;
+  }catch(e){ h1sdData=[]; return h1sdData; }
+}
+
+async function insertH1SD(trade){
+  const res = await fetch(`${SB_URL}/rest/v1/h1_sd_trades`, {
+    method:'POST',
+    headers:{...HEADERS,'Prefer':'return=representation'},
+    body: JSON.stringify(trade)
+  });
+  if(!res.ok){ const e=await res.text(); throw new Error(e); }
+  return await res.json();
+}
+
+async function deleteH1SD(id){
+  const res = await fetch(`${SB_URL}/rest/v1/h1_sd_trades?id=eq.${id}`, {method:'DELETE', headers:HEADERS});
+  if(!res.ok) throw new Error('Delete failed');
+}
+
+function h1sdStats(arr){
+  const closed=arr.filter(t=>t.result!=='Open');
+  const wins=closed.filter(t=>t.result==='Win');
+  const losses=closed.filter(t=>t.result==='Loss');
+  const bes=closed.filter(t=>t.result==='BE');
+  const wr=closed.length?Math.round(wins.length/closed.length*100):0;
+  return {total:arr.length, closed:closed.length, wins:wins.length, losses:losses.length, bes:bes.length, wr};
+}
+
+async function renderH1SD(){
+  const loadingHtml='<div class="loading-overlay"><div class="spinner"></div> Loading H1 SD data...</div>';
+  if(!h1sdData) document.getElementById('mainContent').innerHTML=loadingHtml;
+  const data = await loadH1SDData();
+  const st = h1sdStats(data);
+
+  // deviation level breakdown
+  const devLevels = ['-1 to -1.5','-2 to -2.5','-4 to -4.5'];
+  let devHtml = '';
+  devLevels.forEach(lvl=>{
+    const arr = data.filter(t=>t.deviation_level===lvl);
+    const s = h1sdStats(arr);
+    devHtml += `<div class="bal-item">
+      <div class="bi-info">
+        <div class="bi-label">${lvl} SD</div>
+        <div class="bi-bar-wrap"><div class="bi-bar" style="width:${s.wr}%;background:${s.wr>=60?'var(--green)':s.wr>=40?'var(--gold)':'var(--red)'}"></div></div>
+      </div>
+      <div class="bi-right">
+        <div class="bi-val">${s.total?s.wr+'% WR':'No trades'}</div>
+        <div class="bi-pct pct-none">${s.total} trades</div>
+      </div>
+    </div>`;
+  });
+
+  let html = `
+  <div class="phase-header fade-in" style="border-color:var(--purple);background:linear-gradient(135deg,#170a2e,#0e1523);">
+    <h2 style="color:var(--purple)">📐 H1 Standard Deviation — Forward Test</h2>
+    <p>XAUUSD · H1 timeframe · New setup being tested</p>
+    <div class="current-badge" style="background:var(--purple);color:#fff;">
+      ${st.total} trades logged · ${st.wr}% win rate
+    </div>
+  </div>
+
+  <div class="stats-row fade-in">
+    <div class="scard purple"><div class="sc-lbl">Total Trades</div><div class="sc-val purple">${st.total}</div></div>
+    <div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">${st.wins}</div></div>
+    <div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">${st.losses}</div></div>
+    <div class="scard gold"><div class="sc-lbl">Win Rate</div><div class="sc-val gold">${st.wr}%</div></div>
+  </div>
+
+  <div class="ov-card fade-in" style="margin-bottom:1.25rem;">
+    <div class="ov-card-title">Performance by Deviation Level</div>
+    ${devHtml}
+  </div>
+
+  <div class="add-section fade-in">
+    <div class="section-title">Add H1 SD Trade</div>
+    <div class="form-grid">
+      <div class="fg"><label>Date</label><input type="date" id="h1-date" value="${new Date().toISOString().split('T')[0]}"></div>
+      <div class="fg"><label>Pair</label><input type="text" id="h1-pair" value="XAUUSD" readonly style="opacity:.7"></div>
+      <div class="fg"><label>Direction</label><select id="h1-dir"><option value="BUY">↑ BUY</option><option value="SELL">↓ SELL</option></select></div>
+      <div class="fg"><label>Deviation Level</label>
+        <select id="h1-dev">
+          <option value="-1 to -1.5">-1 to -1.5 SD</option>
+          <option value="-2 to -2.5">-2 to -2.5 SD</option>
+          <option value="-4 to -4.5">-4 to -4.5 SD</option>
+        </select>
+      </div>
+      <div class="fg"><label>Entry</label><input type="number" id="h1-entry" placeholder="2345.50" step="0.01" oninput="previewH1RR()"></div>
+      <div class="fg"><label>Stop Loss</label><input type="number" id="h1-sl" placeholder="2340.00" step="0.01" oninput="previewH1RR()"></div>
+      <div class="fg"><label>Take Profit</label><input type="number" id="h1-tp" placeholder="2360.00" step="0.01" oninput="previewH1RR()"></div>
+      <div class="fg"><label>Result</label><select id="h1-result"><option value="Win">✓ Win</option><option value="Loss">✗ Loss</option><option value="BE">⟳ Break Even</option><option value="Open">⏳ Open</option></select></div>
+      <div class="fg"><label>RR Ratio</label><input type="text" id="h1-rr" placeholder="1:3"></div>
+      <div class="fg" style="grid-column:1/-1"><label>Notes</label><input type="text" id="h1-notes" placeholder="Setup notes, confluence..."></div>
+    </div>
+    <div class="form-actions">
+      <button class="btn btn-gold" id="h1-btn" onclick="submitH1SD()">+ Save H1 SD Trade</button>
+      <button class="btn btn-ghost" onclick="clearH1Form()">Clear</button>
+      <span class="rr-preview" id="h1-rr-preview"></span>
+    </div>
+  </div>
+
+  <div class="trades-wrap fade-in">
+    <div class="tw-header">
+      <div class="tw-title">H1 SD Trade Log</div>
+      <span class="tw-badge">${data.length} trades</span>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead><tr>
+          <th>#</th><th>Date</th><th>Pair</th><th>Dir</th><th>Deviation</th><th>Entry</th><th>SL</th><th>TP</th>
+          <th>Result</th><th>RR</th><th>Notes</th><th></th>
+        </tr></thead>
+        <tbody>`;
+
+  if(data.length===0){
+    html+=`<tr class="empty-row"><td colspan="12">No H1 SD trades yet — add your first one above ☝️</td></tr>`;
+  } else {
+    data.forEach((t,i)=>{
+      const bc=t.result==='Win'?'bw':t.result==='Loss'?'bl':t.result==='BE'?'bb':'bo';
+      const dir=t.direction==='BUY'?'<span style="color:var(--green)">↑ BUY</span>':'<span style="color:var(--red)">↓ SELL</span>';
+      html+=`<tr>
+        <td style="color:var(--text3);font-size:11px">${i+1}</td>
+        <td style="color:var(--text2)">${t.trade_date||'—'}</td>
+        <td style="font-weight:600">${t.pair}</td>
+        <td>${dir}</td>
+        <td style="color:var(--purple);font-family:var(--mono);font-size:12px">${t.deviation_level||'—'}</td>
+        <td class="entry-cell">${t.entry_price||'—'}</td>
+        <td class="entry-cell" style="color:var(--red)">${t.sl||'—'}</td>
+        <td class="entry-cell" style="color:var(--green)">${t.tp||'—'}</td>
+        <td><span class="badge ${bc}">${t.result}</span></td>
+        <td style="color:var(--text2);font-family:var(--mono);font-size:12px">${t.rr_ratio||'—'}</td>
+        <td style="color:var(--text2);max-width:150px;overflow:hidden;text-overflow:ellipsis" title="${t.notes||''}">${t.notes||'—'}</td>
+        <td><button class="del-btn" onclick="removeH1SD(${t.id})">✕</button></td>
+      </tr>`;
+    });
+  }
+  html += `</tbody></table></div></div>`;
+  document.getElementById('mainContent').innerHTML = html;
+}
+
+function previewH1RR(){
+  const entry=parseFloat(document.getElementById('h1-entry')?.value);
+  const sl=parseFloat(document.getElementById('h1-sl')?.value);
+  const tp=parseFloat(document.getElementById('h1-tp')?.value);
+  const el=document.getElementById('h1-rr-preview');
+  if(!el) return;
+  if(entry&&sl&&tp&&sl!==entry){
+    const risk=Math.abs(entry-sl);
+    const reward=Math.abs(tp-entry);
+    const rr=(reward/risk).toFixed(2);
+    el.textContent='Auto RR: 1:'+rr;
+    el.style.color=parseFloat(rr)>=2?'var(--green)':'var(--gold)';
+    const rrEl=document.getElementById('h1-rr');
+    if(rrEl) rrEl.value='1:'+rr;
+  } else {
+    el.textContent='';
+  }
+}
+
+function clearH1Form(){
+  ['h1-entry','h1-sl','h1-tp','h1-rr','h1-notes'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) el.value='';
+  });
+  const rp=document.getElementById('h1-rr-preview');
+  if(rp) rp.textContent='';
+}
+
+async function submitH1SD(){
+  const btn=document.getElementById('h1-btn');
+  if(btn){ btn.disabled=true; btn.textContent='Saving...'; }
+
+  const trade={
+    trade_date: document.getElementById('h1-date').value||null,
+    pair: 'XAUUSD',
+    direction: document.getElementById('h1-dir').value,
+    deviation_level: document.getElementById('h1-dev').value,
+    entry_price: parseFloat(document.getElementById('h1-entry').value)||null,
+    sl: parseFloat(document.getElementById('h1-sl').value)||null,
+    tp: parseFloat(document.getElementById('h1-tp').value)||null,
+    result: document.getElementById('h1-result').value,
+    rr_ratio: document.getElementById('h1-rr').value||null,
+    notes: document.getElementById('h1-notes').value||null
+  };
+
+  try{
+    const inserted = await insertH1SD(trade);
+    if(!h1sdData) h1sdData=[];
+    h1sdData.unshift(inserted[0]);
+    toast('✓ H1 SD trade saved!');
+    clearH1Form();
+    renderH1SD();
+  }catch(e){
+    toast('Save failed: '+e.message,'error');
+    if(btn){ btn.disabled=false; btn.textContent='+ Save H1 SD Trade'; }
+  }
+}
+
+async function removeH1SD(id){
+  if(!confirm('Delete this H1 SD trade?')) return;
+  try{
+    await deleteH1SD(id);
+    h1sdData = h1sdData.filter(t=>t.id!==id);
+    toast('Trade deleted','error');
+    renderH1SD();
+  }catch(e){
+    toast('Delete failed','error');
+  }
 }
 
 // ── INIT ──────────────────────────────────────────────────
