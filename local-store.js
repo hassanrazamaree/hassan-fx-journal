@@ -63,18 +63,28 @@ const Store = (() => {
  function applySeedBatch(s){
   const revision=STARTER_DATA.settings.seed_revision;
   if(!revision||s.settings.seed_revision===revision)return false;
-  const incoming=STARTER_DATA.trades.filter(t=>t.trade_date==='2026-12-23');
+  const previousRevision=s.settings.seed_revision;
+  const incoming=STARTER_DATA.trades.filter(t=>t.trade_date==='2026-12-23'&&(previousRevision!=='2026-12-23-1'||t.id===8));
   for(const seed of incoming){
    const found=s.trades.find(t=>t.trade_date===seed.trade_date&&t.pair===seed.pair&&t.direction===seed.direction&&t.record_type===seed.record_type&&JC.num(t.entry_price)!==null&&Math.abs(Number(t.entry_price)-seed.entry_price)<0.01);
    if(!found){s.trades.push({...clone(seed),id:nextTradeId(s.trades)});continue;}
+   // This revision closes the matching 23 Dec re-entry using verified broker history.
+   // Keep later independent trades, user checklist edits and unrelated closed records.
+   if(seed.id===8&&seed.result==='Loss'&&found.result==='Open'){
+    const closureFields=['entry_price','sl','tp','exit_price','lot_size','entry_time','exit_time','result','pnl_input','risk_input','pnl','risk_usd','rr_ratio','risk_source','exit_reason','post_exit_outcome','actual_source'];
+    for(const k of closureFields)found[k]=clone(seed[k]);
+    const oldNote="Open as of 11:27 PKT chart update. Entry, SL and TP are chart-marked values; 11:25 PKT is an approximate chart-based entry time. Broker execution price, lot, risk amount and exact time not supplied; confirm before entering realized P&L. Fresh setup after earlier SL; whether re-entry satisfies the original range-breakout rules and whether it was independently planned are not yet confirmed. Intraday/scalping indicator read Neutral; user-reported H4 bias bearish.";
+    found.notes=!found.notes||found.notes===oldNote?seed.notes:found.notes+'\nBroker closure update: '+seed.notes;
+    if(!found.mistakes||found.mistakes==='Review whether this re-entry followed the same range-breakout rules rather than simply trying to recover the first loss. No outcome or confirmed mistake recorded yet.')found.mistakes=seed.mistakes;
+   }
    // Add journal detail to a matching pre-existing trade, retaining edits where available.
    for(const [k,v] of Object.entries(seed)){
+    if(seed.id===8&&found.result!==seed.result&&['result','pnl_input','pnl','exit_price','exit_time','exit_reason','post_exit_outcome','risk_input','risk_usd','risk_source','actual_source'].includes(k))continue;
     if(k==='id'||v===null||v===undefined||v===''||v==='Unknown')continue;
     if(found[k]===null||found[k]===undefined||found[k]===''||found[k]==='Unknown')found[k]=clone(v);
    }
-   // This exact broker-confirmed loss corrects the prior rounded manual entry.
-   // Never replace a closed trade with an Open seed or change unrelated entries.
-   if(seed.result==='Loss'&&found.result==='Loss'&&Math.abs(Number(found.sl)-seed.sl)<0.01){
+   // For older (pre-v1) browser data, correct the first rounded broker loss once.
+   if(seed.id===7&&!previousRevision&&seed.result==='Loss'&&found.result==='Loss'&&Math.abs(Number(found.sl)-seed.sl)<0.01){
     for(const k of ['entry_price','sl','tp','exit_price','lot_size','pnl_input','risk_input','pnl','risk_usd','rr_ratio','risk_source'])found[k]=seed[k];
    }
    if(found.result==='Open'){found.pnl_input=null;found.pnl=null;found.exit_price=null;found.exit_time='';}
