@@ -1,1 +1,2 @@
-# hassan-fx-journal
+# Hassan FX Journal — browser edition
+Open the GitHub Pages site. Demo history through 23 Dec 2026 is embedded as starter data; the second 23 Dec trade remains open. Existing browser history is preserved and the 23 Dec data batch is merged once by matching trade identity. New trades, record edits and reviews are saved locally on the same browser, not sent to GitHub. Export full Excel backups regularly; import a backup to transfer records to a new device or browser. The site includes no account credentials, broker connectivity or cloud database. The demo starter records are public.

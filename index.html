@@ -4,18 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
 <meta name="theme-color" content="#080d18">
-<title>Hassan FX — Trading Journal</title>
+<title>Hassan FX — Local Trading Journal</title>
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Hassan FX">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="preconnect" href="https://idkfnshmbmajkoxixryw.supabase.co">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="xlsx.full.min.js"></script>
+<script src="journal-core.js"></script>
+<script src="forward-core.js"></script>
+<script src="starter-data.js"></script>
+<script src="local-store.js"></script>
+<script src="journal-ui.js"></script>
+<script src="forward-ui.js"></script>
 <style>
 :root {
   --bg:#080d18;--s1:#0e1523;--s2:#141d2e;--s3:#1a2440;
@@ -304,6 +306,52 @@ tbody td{padding:9px 12px;font-size:13px;color:var(--text);vertical-align:middle
   .honda-img{width:100%;height:150px;}
   .toast{left:1rem;right:1rem;max-width:none;}
 }
+
+/* Local journal additions */
+:root{--text3:#8696af;--text2:#aab8cd;}
+main{max-width:1250px;}
+.form-grid{grid-template-columns:repeat(auto-fit,minmax(175px,1fr));}
+.fg textarea{background:var(--s3);border:1px solid var(--border2);border-radius:7px;color:var(--text);padding:9px 10px;font:inherit;min-height:65px;resize:vertical;}
+.fg label{color:var(--text2);font-size:11px;}
+.fg.wide{grid-column:1/-1;}
+.optional-fields{margin:14px 0;border:1px solid var(--border2);border-radius:8px;padding:10px 12px;}
+.optional-fields summary{cursor:pointer;font-weight:600;color:var(--text2);font-size:13px;}
+.optional-fields[open] summary{margin-bottom:12px;}
+.form-subtitle{font-size:14px;font-weight:700;margin:20px 0 10px;color:var(--text);}
+.muted{font-size:12px;color:var(--text2);line-height:1.5;}
+.rulebar{border:1px solid #42786c;background:rgba(34,212,122,.07);padding:13px;border-radius:10px;display:flex;justify-content:space-between;gap:16px;align-items:center;flex-wrap:wrap;}
+.rulebar.stopped{border-color:var(--red);background:var(--red-dim);}
+.rulebar p{font-size:12px;color:var(--text2);margin-top:5px;max-width:560px;}
+.rulecounts{display:flex;gap:14px;font-size:12px;}
+.rulecounts b{display:block;font:700 20px var(--mono);}
+.green-text{color:var(--green)}.red-text{color:var(--red)}
+.check-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px;margin-top:10px;}
+.check-chips{display:flex;gap:8px;flex-wrap:wrap;}
+.check-chip{display:flex;align-items:center;gap:8px;background:var(--s3);border:1px solid var(--border2);border-radius:8px;padding:9px;font-size:13px!important;text-transform:none!important;}
+.check-chip input{width:auto;accent-color:var(--gold);}
+.filters{display:flex;flex-wrap:wrap;gap:6px;align-items:center;}
+.filters select,.week-controls input{background:var(--s3);border:1px solid var(--border2);border-radius:6px;color:var(--text);padding:6px 9px;}
+.wrap-cell{white-space:normal!important;min-width:180px;max-width:250px;overflow-wrap:anywhere;}
+.review-table{margin-bottom:15px;}
+.review-metric{font-size:18px;}
+.week-controls{display:flex;justify-content:center;align-items:center;gap:8px;flex-wrap:wrap;margin-top:13px;}
+.review-list{padding-left:18px;line-height:1.7;font-size:13px;}
+.ov-card p{line-height:1.6;}
+.rr-preview{margin-top:10px;color:var(--gold);}
+@media(max-width:640px){
+ .topbar{height:auto;min-height:62px;gap:8px;padding:8px 12px;position:static;flex-wrap:wrap;}
+ .topbar-stats{gap:12px;flex-wrap:wrap;}
+ .stats-row{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .sc-val{font-size:19px;overflow-wrap:anywhere;}
+ .ts-val{font-size:13px;}
+ .month-nav{top:0;padding:10px;}
+ main{padding:10px;}
+ .form-grid{grid-template-columns:repeat(2,minmax(0,1fr));}
+ .check-grid{grid-template-columns:1fr;}
+ .fg label{line-height:1.3;}
+ th:nth-child(5),td:nth-child(5),th:nth-child(6),td:nth-child(6),th:nth-child(10),td:nth-child(10){display:table-cell;}
+ .rulecounts{width:100%;justify-content:space-between;}
+}
 </style>
 </head>
 <body>
@@ -319,11 +367,11 @@ tbody td{padding:9px 12px;font-size:13px;color:var(--text);vertical-align:middle
   <div class="topbar-stats">
     <div class="ts">
       <div class="ts-val" id="tb-sync"><span class="sync-dot sync-loading"></span>Syncing...</div>
-      <div class="ts-lbl">Supabase</div>
+      <div class="ts-lbl">Local storage</div>
     </div>
     <div class="ts">
       <div class="ts-val" id="tb-balance">$0.00</div>
-      <div class="ts-lbl">Live Balance</div>
+      <div class="ts-lbl">Journal P&L / Balance</div>
     </div>
     <div class="ts">
       <div class="ts-val" id="tb-wr" style="color:var(--blue)">—</div>
@@ -337,14 +385,10 @@ tbody td{padding:9px 12px;font-size:13px;color:var(--text);vertical-align:middle
 </div>
 
 <nav class="month-nav" id="monthNav"></nav>
-<main id="mainContent"><div class="loading-overlay"><div class="spinner"></div> Loading trades from Supabase...</div></main>
+<main id="mainContent"><div class="loading-overlay"><div class="spinner"></div> Opening local workbook…</div></main>
 <div class="toast" id="toast"></div>
 
 <script>
-const SB_URL = 'https://idkfnshmbmajkoxixryw.supabase.co';
-const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imlka2Zuc2htYm1hamtveGl4cnl3Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODI1MzYzMTQsImV4cCI6MjA5ODExMjMxNH0.pQqecn7bWN8Pse2mG8hR01HT-2Itb8HSO0y1Z8M5SY0';
-const HEADERS = {'Content-Type':'application/json','apikey':SB_KEY,'Authorization':'Bearer '+SB_KEY};
-
 // ── DEMO MONTHS ───────────────────────────────────────────
 const DEMO_MONTHS = [
   {l:'July',    full:'July 2026',    dbKey:'demo_1'},
@@ -355,6 +399,18 @@ const DEMO_MONTHS = [
   {l:'December',full:'December 2026',dbKey:'demo_6'},
 ];
 
+function demoMonthISO(idx){const date=new Date(Date.UTC(2026,6+idx,1));return date.toISOString().slice(0,7);}
+function ensureDemoMonth(date){
+ const parts=date.split('-').map(Number);const idx=(parts[0]-2026)*12+parts[1]-7;
+ if(idx<0)throw Error("Demo dates start in July 2026.");
+ if(idx>240)throw Error('Demo date is too far in the future.');
+ while(DEMO_MONTHS.length<=idx){
+  const i=DEMO_MONTHS.length,d=new Date(Date.UTC(2026,6+i,1));
+  const full=new Intl.DateTimeFormat('en-US',{month:'long',year:'numeric',timeZone:'UTC'}).format(d);
+  DEMO_MONTHS.push({l:full,full,dbKey:'demo_'+(i+1)});
+ }
+ return idx;
+}
 // ── PHASE PLAN ────────────────────────────────────────────
 const PHASE_PLAN = [
   {
@@ -422,7 +478,7 @@ const PIP_MULTIPLIER={
   'XAGUSD': 100,    // Silver: 1 pip = $0.01 price move
   'EURUSD': 10000   // standard forex convention: 1 pip = 0.0001 price move
 };
-const HONDA_IMG='https://graficsea.com/wp-content/uploads/2022/02/Honda-CG-125-Euro-2-Motorcycle.jpg';
+const HONDA_IMG='honda.jpg';
 
 // ── TRADING STYLE / CONFLUENCE / TIMEFRAME / SESSION ───────
 const TRADING_STYLES=['A + Swing','Intraday','Scalp'];
@@ -442,12 +498,11 @@ let timeRangeFilter='All'; // Demo table only — calendar-based date filter
 
 // ── STATE ─────────────────────────────────────────────────
 // activePhase: 0=demo, 1-4=phase num
-// cur: -3=$50 challenge, -2=phase plan, -1=overview, 0..N=month index
+// cur: -8=forward tests, -7=local Excel, -6=weekly review, -2=phase plan, -1=overview, 0..N=month index
 let allTrades = [];
 let activePhase = 0; // 0 = demo
 let cur = 0;
 let editingTradeId = null;   // id of trade currently being edited (or null)
-let challengeData = null;    // cached challenge_days map
 
 function getActivePhasemonths(){
   if(activePhase === 0) return DEMO_MONTHS.map((d,i)=>({l:d.l, full:d.full, s:null, t:null, isDemo:true, idx:i}));
@@ -461,62 +516,33 @@ function getMonthDbNum(monthIdx){
   return activePhase*100 + monthIdx+1;
 }
 
-function todayISO(){ return new Date().toISOString().split('T')[0]; }
+function todayISO(){ return JC.isoDate(); }
 
-// ── SUPABASE ──────────────────────────────────────────────
-async function sbFetch(){
-  const res=await fetch(`${SB_URL}/rest/v1/journal_trades?select=*&order=created_at.asc`,{headers:HEADERS});
-  if(!res.ok) throw new Error('Fetch failed: '+res.status);
-  return await res.json();
-}
-async function sbInsert(trade){
-  const res=await fetch(`${SB_URL}/rest/v1/journal_trades`,{
-    method:'POST',headers:{...HEADERS,'Prefer':'return=representation'},
-    body:JSON.stringify(trade)
-  });
-  if(!res.ok){const e=await res.text();throw new Error(e);}
-  return await res.json();
-}
-async function sbUpdate(id, trade){
-  const res=await fetch(`${SB_URL}/rest/v1/journal_trades?id=eq.${id}`,{
-    method:'PATCH',headers:{...HEADERS,'Prefer':'return=representation'},
-    body:JSON.stringify(trade)
-  });
-  if(!res.ok){const e=await res.text();throw new Error(e);}
-  return await res.json();
-}
-async function sbDelete(id){
-  const res=await fetch(`${SB_URL}/rest/v1/journal_trades?id=eq.${id}`,{method:'DELETE',headers:HEADERS});
-  if(!res.ok) throw new Error('Delete failed');
-}
-async function loadAllTrades(){
-  setSyncStatus('loading');
-  try{allTrades=await sbFetch();setSyncStatus('ok');}
-  catch(e){setSyncStatus('err');toast('Supabase error: '+e.message,'error');allTrades=[];}
+// ── LOCAL WORKBOOK ────────────────────────────────────────
+function applyLocal(data){
+  allTrades=data.trades;
+  allTrades.filter(t=>t.month_num<0).forEach(t=>ensureDemoMonth(t.trade_date));
 }
 function setSyncStatus(s){
-  const el=document.getElementById('tb-sync');
-  if(s==='ok') el.innerHTML='<span class="sync-dot sync-ok"></span>Connected';
-  else if(s==='err') el.innerHTML='<span class="sync-dot sync-err"></span>Error';
-  else el.innerHTML='<span class="sync-dot sync-loading"></span>Syncing...';
+ const el=document.getElementById('tb-sync');
+ el.innerHTML='<span class="sync-dot '+(s==='ok'?'sync-ok':'sync-err')+'"></span>'+ (s==='ok'?(Store.mode()==='excel'?'Excel local':Store.mode()==='linked'?'Excel linked':'Browser local'):'Load error');
 }
-
 // ── DATA HELPERS ──────────────────────────────────────────
 function tradesForMonthNum(num){ return allTrades.filter(t=>t.month_num===num); }
 
 function demoBalance(monthIdx){
   const num=getMonthDbNum(monthIdx);
-  return tradesForMonthNum(num).reduce((a,t)=>a+parseFloat(t.pnl||0),0);
+  return tradesForMonthNum(num).reduce((a,t)=>a+JC.value(t),0);
 }
 
 function realBalance(phaseIdx, monthIdx){
   const num=(phaseIdx+1)*100 + monthIdx+1;
-  const s=PHASE_PLAN[phaseIdx].monthTargets[monthIdx].s;
-  return s + tradesForMonthNum(num).reduce((a,t)=>a+parseFloat(t.pnl||0),0);
+  const s=PHASE_PLAN[phaseIdx].start;
+  return s + allTrades.filter(t=>t.month_num>=(phaseIdx+1)*100+1 && t.month_num<=num).reduce((a,t)=>a+JC.value(t),0);
 }
 
 function globalDemoBalance(){
-  return allTrades.filter(t=>t.month_num<0).reduce((a,t)=>a+parseFloat(t.pnl||0),0);
+  return allTrades.filter(t=>t.month_num<0).reduce((a,t)=>a+JC.value(t),0);
 }
 
 // Each phase is its own self-contained capital pool (start → target),
@@ -526,7 +552,7 @@ function globalDemoBalance(){
 function phaseBalance(phaseNum){
   const ph=PHASE_PLAN[phaseNum-1];
   const lo=phaseNum*100+1, hi=phaseNum*100+ph.monthTargets.length;
-  const sum=allTrades.filter(t=>t.month_num>=lo && t.month_num<=hi).reduce((a,t)=>a+parseFloat(t.pnl||0),0);
+  const sum=allTrades.filter(t=>t.month_num>=lo && t.month_num<=hi).reduce((a,t)=>a+JC.value(t),0);
   return ph.start + sum;
 }
 function isPhaseDone(phaseNum){
@@ -546,21 +572,13 @@ function overallProgressPct(){
   return Math.min(100,pct);
 }
 
-function stats(arr){
-  const closed=arr.filter(t=>t.result!=='Open');
-  const wins=closed.filter(t=>t.result==='Win');
-  const losses=closed.filter(t=>t.result==='Loss');
-  const bes=closed.filter(t=>t.result==='BE');
-  const totalPnl=arr.reduce((a,t)=>a+parseFloat(t.pnl||0),0);
-  const wr=closed.length?Math.round(wins.length/closed.length*100):0;
-  return{total:arr.length,closed:closed.length,wins:wins.length,losses:losses.length,bes:bes.length,totalPnl,wr};
-}
+function stats(arr){return JC.stats(arr);}
 
 // ── TOAST ─────────────────────────────────────────────────
 let toastTimer=null;
 function toast(msg,type='success'){
   const el=document.getElementById('toast');
-  el.innerHTML=(type==='success'?'<span style="color:var(--green)">✓</span> ':'<span style="color:var(--red)">✕</span> ')+msg;
+  el.innerHTML=(type==='success'?'<span style="color:var(--green)">✓</span> ':'<span style="color:var(--red)">✕</span> ')+E(msg);
   el.className='toast show '+type;
   if(toastTimer) clearTimeout(toastTimer);
   toastTimer=setTimeout(()=>{el.className='toast';},3000);
@@ -574,8 +592,8 @@ function updateTopbar(){
   const lo=isDemo?null:activePhase*100+1, hi=isDemo?null:activePhase*100+ph.monthTargets.length;
   const allPhTrades=isDemo?allTrades.filter(t=>t.month_num<0):allTrades.filter(t=>t.month_num>=lo && t.month_num<=hi);
   const gs=stats(allPhTrades);
-  const phLabel=isDemo?'Demo Phase · July–December 2026':`Phase ${activePhase} · ${ph.timeline}`;
-  document.getElementById('tb-balance').textContent='$'+bal.toFixed(2);
+  const phLabel=isDemo?'Demo Phase · Local practice':`Phase ${activePhase} · ${ph.timeline}`;
+  document.getElementById('tb-balance').textContent='$'+bal.toFixed(4).replace(/(\.\d\d)0{2}$/,'$1');
   document.getElementById('tb-balance').style.color=bal>=0?'var(--gold)':'var(--red)';
   document.getElementById('tb-wr').textContent=gs.closed>0?gs.wr+'%':'—';
   document.getElementById('tb-trades').textContent=gs.total;
@@ -589,6 +607,7 @@ function goTo(newCur){
   styleFilter='All';
   pairFilter='All';
   timeRangeFilter='All';
+  strategyFilter='All';kindFilter='All';
   renderPage();
 }
 
@@ -610,26 +629,9 @@ function renderTabs(){
   pp.onclick=()=>goTo(-2);
   nav.appendChild(pp);
 
-  // $50 Challenge tab
-  const ch=document.createElement('button');
-  ch.className='mtab'+(cur===-3?' active':'');
-  ch.style.borderColor='var(--green)';
-  ch.style.color=cur===-3?'#000':'var(--green)';
-  ch.style.background=cur===-3?'var(--green)':'transparent';
-  ch.textContent='💰 Challenges';
-  ch.onclick=()=>goTo(-3);
-  nav.appendChild(ch);
-
-  // H1 Standard Deviation tab
-  const h1=document.createElement('button');
-  h1.className='mtab'+(cur===-5?' active':'');
-  h1.style.borderColor='var(--purple)';
-  h1.style.color=cur===-5?'#fff':'var(--purple)';
-  h1.style.background=cur===-5?'var(--purple)':'transparent';
-  h1.textContent='📐 H1 SD';
-  h1.onclick=()=>goTo(-5);
-  nav.appendChild(h1);
-
+  for(const [label,target] of [['Forward Testing',-8],['Weekly Review',-6],['Local Excel',-7]]){
+    const b=document.createElement('button');b.className='mtab'+(cur===target?' active':'');b.textContent=label;b.onclick=()=>goTo(target);nav.appendChild(b);
+  }
   // Month tabs based on activePhase
   const months=getActivePhasemonths();
   months.forEach((m,i)=>{
@@ -651,74 +653,6 @@ function renderTabs(){
 }
 
 // ── SHARED TRADE FORM (Add / Edit) — used by Demo + every Phase ──
-function renderTradeForm(monthNum, sectionLabel, saveBtnLabel, isDemo){
-  const et = editingTradeId!=null ? allTrades.find(t=>t.id===editingTradeId) : null;
-  const isEditing = !!(et && et.month_num===monthNum);
-  const e = isEditing ? et : null;
-
-  const confluenceChecklistHtml = isDemo ? `
-    <div class="fg" style="grid-column:1/-1">
-      <label>Confluence Checklist</label>
-      <div style="display:flex;gap:16px;flex-wrap:wrap;background:var(--s3);border:1px solid var(--border2);border-radius:8px;padding:10px 14px;">
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;font-weight:400;">
-          <input type="checkbox" id="f-displacement" ${isEditing&&e.displacement?'checked':''}> Displacement
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;font-weight:400;">
-          <input type="checkbox" id="f-choch" ${isEditing&&e.choch?'checked':''}> CHoCH
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;font-weight:400;">
-          <input type="checkbox" id="f-engulf" ${isEditing&&e.engulf?'checked':''}> Engulf Candle
-        </label>
-        <label style="display:flex;align-items:center;gap:6px;font-size:13px;color:var(--text2);cursor:pointer;font-weight:400;">
-          <input type="checkbox" id="f-retest" ${isEditing&&e.retest?'checked':''}> Retest
-        </label>
-      </div>
-    </div>` : '';
-
-  const editBanner = isEditing ? `
-    <div class="edit-banner">
-      <span>✏️ Editing trade — ${pairLabel(e.pair)} · ${e.trade_date||'—'} · ${e.result}</span>
-      <button class="btn btn-ghost" style="padding:4px 12px;font-size:11px;" onclick="cancelEdit()">✕ Cancel Edit</button>
-    </div>` : '';
-
-  return `
-  <div class="add-section fade-in">
-    <div class="section-title">${isEditing?'Edit Trade':sectionLabel}</div>
-    ${editBanner}
-    <div class="form-grid">
-      <div class="fg"><label>Date</label><input type="date" id="f-date" value="${isEditing?(e.trade_date||todayISO()):todayISO()}"></div>
-      <div class="fg"><label>Pair</label><select id="f-pair" onchange="previewRR()">${PAIRS.map(p=>`<option value="${p.v}" ${isEditing&&e.pair===p.v?'selected':''}>${p.l}</option>`).join('')}</select></div>
-      <div class="fg"><label>Direction</label><select id="f-dir">
-        <option value="BUY" ${isEditing&&e.direction==='BUY'?'selected':''}>↑ BUY</option>
-        <option value="SELL" ${isEditing&&e.direction==='SELL'?'selected':''}>↓ SELL</option>
-      </select></div>
-      <div class="fg"><label>Entry</label><input type="number" id="f-entry" placeholder="2345.50" step="0.01" value="${isEditing&&e.entry_price!=null?e.entry_price:''}" oninput="previewRR()"></div>
-      <div class="fg"><label>Stop Loss</label><input type="number" id="f-sl" placeholder="2340.00" step="0.01" value="${isEditing&&e.sl!=null?e.sl:''}" oninput="previewRR()"></div>
-      <div class="fg"><label>Take Profit</label><input type="number" id="f-tp" placeholder="2360.00" step="0.01" value="${isEditing&&e.tp!=null?e.tp:''}" oninput="previewRR()"></div>
-      <div class="fg"><label>Result</label><select id="f-result" onchange="onResultChange()">
-        <option value="Win" ${isEditing&&e.result==='Win'?'selected':''}>✓ Win</option>
-        <option value="Loss" ${isEditing&&e.result==='Loss'?'selected':''}>✗ Loss</option>
-        <option value="BE" ${isEditing&&e.result==='BE'?'selected':''}>⟳ Break Even</option>
-        <option value="Open" ${isEditing&&e.result==='Open'?'selected':''}>⏳ Open</option>
-      </select></div>
-      <div class="fg"><label>P&L ($)</label><input type="number" id="f-pnl" placeholder="+15.50 or -8.20" step="0.01" value="${isEditing&&e.pnl!=null?e.pnl:''}" oninput="onPnlInput()"></div>
-      <div class="fg"><label>RR Ratio</label><input type="text" id="f-rr" placeholder="1:3" value="${isEditing&&e.rr_ratio?e.rr_ratio:''}"></div>
-      <div class="fg"><label>Trading Style</label><select id="f-style" onchange="onStyleChange()">${TRADING_STYLES.map(s=>`<option ${isEditing&&e.trading_style===s?'selected':''}>${s}</option>`).join('')}</select></div>
-      <div class="fg"><label>Confluence</label><select id="f-confluence">${CONFLUENCE_OPTIONS.map(c=>`<option ${(isEditing&&e.confluence===c)||(!isEditing&&STYLE_CONFLUENCE[TRADING_STYLES[0]]===c)?'selected':''}>${c}</option>`).join('')}</select></div>
-      <div class="fg"><label>Entry Timeframe</label><select id="f-entry-tf">${ENTRY_TIMEFRAMES.map(tf=>`<option ${isEditing&&e.entry_timeframe===tf?'selected':''}>${tf}</option>`).join('')}</select></div>
-      <div class="fg"><label>Session</label><select id="f-session">${SESSIONS.map(s=>`<option ${isEditing&&e.session===s?'selected':''}>${s}</option>`).join('')}</select></div>
-      <div class="fg" style="grid-column:1/-1"><label>Notes</label><input type="text" id="f-notes" placeholder="ICT OB + FVG, London session..." value="${isEditing&&e.notes?String(e.notes).replace(/"/g,'&quot;'):''}"></div>
-      ${confluenceChecklistHtml}
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-gold" id="add-btn" onclick="submitTrade(${monthNum})">${isEditing?'✓ Update Trade':saveBtnLabel}</button>
-      <button class="btn btn-ghost" onclick="clearForm()">Clear</button>
-      ${isEditing?'<button class="btn btn-ghost" onclick="cancelEdit()">✕ Cancel Edit</button>':''}
-      <span class="rr-preview" id="rr-preview"></span>
-    </div>
-  </div>`;
-}
-
 // ── STYLE FILTER (trade log tables) ────────────────────────
 function styleFilterHtml(){
   const opts=['All',...TRADING_STYLES];
@@ -763,54 +697,12 @@ function onTimeRangeFilterChange(val){
   renderPage();
 }
 function applyTimeRangeFilter(arr){
-  if(timeRangeFilter==='All') return arr;
-  const now=new Date();
-  let start;
-  if(timeRangeFilter==='This Week'){
-    const day=now.getDay(); // 0=Sun..6=Sat
-    const diffToMonday=day===0?6:day-1;
-    start=new Date(now); start.setDate(now.getDate()-diffToMonday); start.setHours(0,0,0,0);
-  } else if(timeRangeFilter==='This Month'){
-    start=new Date(now.getFullYear(), now.getMonth(), 1);
-  } else if(timeRangeFilter==='Last 6 Months'){
-    start=new Date(now.getFullYear(), now.getMonth()-5, 1);
-  }
-  return arr.filter(t=>t.trade_date && new Date(t.trade_date) >= start);
+ if(timeRangeFilter==='All')return arr;
+ const now=JC.isoDate();
+ let start=timeRangeFilter==='This Week'?JC.weekStart(now):now.slice(0,7)+'-01';
+ if(timeRangeFilter==='Last 6 Months'){const d=new Date(now+'T00:00:00Z');d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()-5);start=d.toISOString().slice(0,10);}
+ return arr.filter(t=>t.trade_date>=start&&t.trade_date<=now);
 }
-
-// ── EXCEL EXPORT (Demo Phase only) ─────────────────────────
-function exportTradesToExcel(trades, sheetName){
-  if(!trades || trades.length===0){ toast('No trades to export for this filter','error'); return; }
-  sheetName = sheetName || 'Trades';
-  const rows = trades.map(t=>({
-    Date: t.trade_date || '',
-    Pair: pairLabel(t.pair),
-    Direction: t.direction,
-    Entry: t.entry_price,
-    SL: t.sl,
-    TP: t.tp,
-    Result: t.result,
-    'P&L': t.pnl,
-    'Trading Style': t.trading_style || '',
-    Confluence: t.confluence || '',
-    'Entry Timeframe': t.entry_timeframe || '',
-    Session: t.session || '',
-    'RR Ratio': t.rr_ratio || '',
-    Notes: t.notes || ''
-  }));
-  const ws = XLSX.utils.json_to_sheet(rows);
-  ws['!cols'] = [10,10,9,9,9,9,9,9,12,12,12,10,9,30].map(w=>({wch:w}));
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, sheetName);
-  const filename = `hassan-fx-demo-trades-${todayISO()}.xlsx`;
-  XLSX.writeFile(wb, filename);
-}
-function exportDemoTradesClick(monthNum){
-  const arr=tradesForMonthNum(monthNum);
-  const filtered=applyTimeRangeFilter(applyPairFilter(applyStyleFilter(arr)));
-  exportTradesToExcel(filtered, 'Demo Trades');
-}
-
 function tradeRowActions(id){
   return '<td class="pdf-section-hide"><div class="row-actions">'
     +'<button class="edit-btn" title="Edit trade" onclick="editTrade('+id+')">✎</button>'
@@ -825,13 +717,13 @@ function renderDemoMonth(idx){
   const arr=tradesForMonthNum(num);
   const arrFiltered=applyTimeRangeFilter(applyPairFilter(applyStyleFilter(arr)));
   const st=stats(arr);
-  const totalPnl=arr.reduce((a,t)=>a+parseFloat(t.pnl||0),0);
-  const lastTrade=arr.length>0?arr[arr.length-1]:null;
+  const totalPnl=st.totalPnl;
+  const lastTrade=arr.filter(JC.closed).at(-1)||null;
 
   const tickerHtml=lastTrade?`
     <div class="live-ticker fade-in">
       <div class="lt-dot"></div>
-      <div class="lt-text">Last: <span>${pairLabel(lastTrade.pair)}</span> ${lastTrade.result==='Win'?'✓ WIN':'✕ LOSS'} &nbsp;·&nbsp; PnL: <span class="${parseFloat(lastTrade.pnl)>=0?'pnl-pos':'pnl-neg'}">${parseFloat(lastTrade.pnl)>=0?'+':''}$${parseFloat(lastTrade.pnl).toFixed(2)}</span></div>
+      <div class="lt-text">Last: <span>${E(pairLabel(lastTrade.pair))}</span> ${lastTrade.result==='Win'?'✓ WIN':lastTrade.result==='Loss'?'✕ LOSS':'BE'} &nbsp;·&nbsp; PnL: <span class="${parseFloat(lastTrade.pnl)>=0?'pnl-pos':'pnl-neg'}">${parseFloat(lastTrade.pnl)>=0?'+':''}$${Number(lastTrade.pnl).toFixed(4)}</span></div>
     </div>`:'';
 
   let html=`
@@ -843,65 +735,24 @@ function renderDemoMonth(idx){
     </div>
     <div class="mh-balance">
       <div class="mh-bal-lbl">Month P&L</div>
-      <div class="mh-bal-val" style="color:${totalPnl>=0?'var(--green)':'var(--red)'}">${totalPnl>=0?'+':''}$${totalPnl.toFixed(2)}</div>
-      <div class="mh-bal-delta" style="color:var(--text2)">${arr.length} trades logged</div>
+      <div class="mh-bal-val" style="color:${totalPnl>=0?'var(--green)':'var(--red)'}">${totalPnl>=0?'+':''}$${totalPnl.toFixed(4)}</div>
+      <div class="mh-bal-delta" style="color:var(--text2)">${arr.length} records · ${st.total} executed</div>
     </div>
   </div>
 
   ${tickerHtml}
 
   <div class="stats-row fade-in">
-    <div class="scard blue"><div class="sc-lbl">Trades</div><div class="sc-val blue">${st.total}</div><div class="sc-sub">${st.closed} closed</div></div>
+    <div class="scard blue"><div class="sc-lbl">Executed</div><div class="sc-val blue">${st.total}</div><div class="sc-sub">${st.closed} closed</div></div>
     <div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">${st.wins}</div></div>
     <div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">${st.losses}</div></div>
-    <div class="scard gold"><div class="sc-lbl">Win Rate</div><div class="sc-val gold">${st.wr}%</div></div>
-    <div class="scard ${totalPnl>=0?'green':'red'}"><div class="sc-lbl">Month P&L</div><div class="sc-val ${totalPnl>=0?'green':'red'}">${totalPnl>=0?'+':''}$${totalPnl.toFixed(2)}</div></div>
+    <div class="scard gold"><div class="sc-lbl">Win Rate</div><div class="sc-val gold">${st.closed?st.wr+'%':'—'}</div><div class="sc-sub">Wins / closed</div></div>
+    <div class="scard ${totalPnl>=0?'green':'red'}"><div class="sc-lbl">Month P&L</div><div class="sc-val ${totalPnl>=0?'green':'red'}">${totalPnl>=0?'+':''}$${totalPnl.toFixed(4)}</div></div>
   </div>
 
   ${renderTradeForm(num, 'Add Demo Trade — '+dm.full, '+ Save Demo Trade', true)}`;
 
-  html += '<div class="trades-wrap fade-in"><div class="tw-header"><div class="tw-title">Trade Log — '+dm.full+'</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'+styleFilterHtml()+pairFilterHtml()+timeRangeFilterHtml()+'<button class="pdf-btn" onclick="exportDemoTradesClick('+num+')">⬇ Export Excel</button><span class="tw-badge">'+arrFiltered.length+' trades</span></div></div>';
-  html += `
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr>
-          <th>#</th><th>Date</th><th>Pair</th><th>Dir</th><th>Entry</th><th>SL</th><th>TP</th>
-          <th>Result</th><th>P&L</th><th>Style</th><th>Confluence</th><th>Entry TF</th><th>Session</th><th>RR</th><th>Displacement</th><th>CHoCH</th><th>Engulf</th><th>Retest</th><th>Notes</th><th class="pdf-section-hide"></th>
-        </tr></thead>
-        <tbody>`;
-
-  if(arrFiltered.length===0){
-    html+=`<tr class="empty-row"><td colspan="20">${arr.length===0?'No demo trades yet — add your first trade above ☝️':'No trades match this filter'}</td></tr>`;
-  } else {
-    arrFiltered.forEach((t,i)=>{
-      const pnl=parseFloat(t.pnl||0);
-      const bc=t.result==='Win'?'bw':t.result==='Loss'?'bl':t.result==='BE'?'bb':'bo';
-      const dir=t.direction==='BUY'?'<span style="color:var(--green)">↑ BUY</span>':'<span style="color:var(--red)">↓ SELL</span>';
-      html+=`<tr class="${t.id===editingTradeId?'editing-row':''}">
-        <td style="color:var(--text3);font-size:11px">${i+1}</td>
-        <td style="color:var(--text2);white-space:nowrap">${t.trade_date||'—'}${t._pending?' <span title="Pending sync" style="color:var(--gold)">🕓</span>':''}</td>
-        <td style="font-weight:600;white-space:nowrap">${pairLabel(t.pair)}</td>
-        <td style="white-space:nowrap">${dir}</td>
-        <td class="entry-cell">${t.entry_price||'—'}</td>
-        <td class="entry-cell" style="color:var(--red)">${t.sl||'—'}</td>
-        <td class="entry-cell" style="color:var(--green)">${t.tp||'—'}</td>
-        <td><span class="badge ${bc}">${t.result}</span></td>
-        <td class="pnl-cell ${pnl>=0?'pnl-pos':'pnl-neg'}">${pnl>=0?'+':''}$${pnl.toFixed(2)}</td>
-        <td style="color:var(--text2);font-size:12px;white-space:nowrap">${t.trading_style||'—'}</td>
-        <td style="color:var(--text2);font-family:var(--mono);font-size:11px;white-space:nowrap">${t.confluence||'—'}</td>
-        <td style="color:var(--text2);font-family:var(--mono);font-size:12px;white-space:nowrap">${t.entry_timeframe||'—'}</td>
-        <td style="color:var(--text2);font-size:12px;white-space:nowrap" title="${t.session_time||''}">${t.session||'—'}</td>
-        <td style="color:var(--text2);font-family:var(--mono);font-size:12px;white-space:nowrap">${t.rr_ratio||'—'}</td>
-        <td style="text-align:center;font-size:14px">${t.displacement?'✅':'❌'}</td>
-        <td style="text-align:center;font-size:14px">${t.choch?'✅':'❌'}</td>
-        <td style="text-align:center;font-size:14px">${t.engulf?'✅':'❌'}</td>
-        <td style="text-align:center;font-size:14px">${t.retest?'✅':'❌'}</td>
-        <td style="color:var(--text2);min-width:140px;max-width:220px;white-space:normal;word-break:break-word;line-height:1.5;font-size:12px;padding:8px 12px">${t.notes||'—'}</td>
-        ${tradeRowActions(t.id)}
-      </tr>`;
-    });
-  }
-  html+=`</tbody></table></div></div>`;
+  html+=recordTable(arr,num,dm.full);
   document.getElementById('mainContent').innerHTML=html;
 }
 
@@ -913,18 +764,19 @@ function renderMonth(monthIdx){
   const arr=tradesForMonthNum(num);
   const st=stats(arr);
   const bal=realBalance(phIdx,monthIdx);
-  const diff=bal-info.s;
-  const need=info.t-info.s;
-  const prog=Math.max(0,Math.min(100,(diff/need)*100));
+  const opening=monthIdx===0?PHASE_PLAN[phIdx].start:realBalance(phIdx,monthIdx-1);
+  const diff=bal-opening;
+  const need=info.t-opening;
+  const prog=bal>=info.t?100:Math.max(0,Math.min(100,need>0?(diff/need)*100:0));
   const goalDone=bal>=info.t;
   const balColor=goalDone?'var(--green)':diff>=0?'var(--gold)':'var(--red)';
   const diffStr=(diff>=0?'+':'')+diff.toFixed(2);
-  const lastTrade=arr.length>0?arr[arr.length-1]:null;
+  const lastTrade=arr.filter(JC.closed).at(-1)||null;
 
   const tickerHtml=lastTrade?`
     <div class="live-ticker fade-in">
       <div class="lt-dot"></div>
-      <div class="lt-text">Last: <span>${pairLabel(lastTrade.pair)}</span> ${lastTrade.result==='Win'?'✓ WIN':'✕ LOSS'} &nbsp;·&nbsp; PnL: <span class="${parseFloat(lastTrade.pnl)>=0?'pnl-pos':'pnl-neg'}">${parseFloat(lastTrade.pnl)>=0?'+':''}$${parseFloat(lastTrade.pnl).toFixed(2)}</span> &nbsp;·&nbsp; Bal: <span>$${bal.toFixed(2)}</span></div>
+      <div class="lt-text">Last: <span>${E(pairLabel(lastTrade.pair))}</span> ${lastTrade.result==='Win'?'✓ WIN':lastTrade.result==='Loss'?'✕ LOSS':'BE'} &nbsp;·&nbsp; PnL: <span class="${parseFloat(lastTrade.pnl)>=0?'pnl-pos':'pnl-neg'}">${parseFloat(lastTrade.pnl)>=0?'+':''}$${Number(lastTrade.pnl).toFixed(4)}</span> &nbsp;·&nbsp; Bal: <span>$${bal.toFixed(2)}</span></div>
     </div>`:'';
 
   let html=`
@@ -932,12 +784,12 @@ function renderMonth(monthIdx){
     <div>
       <div class="mh-title">Phase ${activePhase} — ${PHASE_PLAN[phIdx].timeline}</div>
       <div class="mh-month">${info.l}</div>
-      <div class="mh-sub">Start: <span>$${info.s}</span> &nbsp;·&nbsp; Target: <span>$${info.t}</span> &nbsp;·&nbsp; Need: <span>+$${(info.t-bal>0?(info.t-bal):0).toFixed(0)}</span></div>
+      <div class="mh-sub">Start: <span>$${opening.toFixed(4)}</span> &nbsp;·&nbsp; Target: <span>$${info.t}</span> &nbsp;·&nbsp; Need: <span>+$${(info.t-bal>0?(info.t-bal):0).toFixed(0)}</span></div>
     </div>
     <div class="mh-balance">
-      <div class="mh-bal-lbl">Live Balance</div>
+      <div class="mh-bal-lbl">Journal P&L / Balance</div>
       <div class="mh-bal-val" style="color:${balColor}">$${bal.toFixed(2)}</div>
-      <div class="mh-bal-delta" style="color:${diff>=0?'var(--green)':'var(--red)'}">${diffStr} (${((diff/info.s)*100).toFixed(1)}%)</div>
+      <div class="mh-bal-delta" style="color:${diff>=0?'var(--green)':'var(--red)'}">${diffStr} (${((diff/(opening||1))*100).toFixed(1)}%)</div>
     </div>
   </div>
 
@@ -957,61 +809,15 @@ function renderMonth(monthIdx){
   ${tickerHtml}
 
   <div class="stats-row fade-in">
-    <div class="scard gold"><div class="sc-lbl">Balance</div><div class="sc-val gold">$${bal.toFixed(2)}</div><div class="sc-sub">Started $${info.s}</div></div>
-    <div class="scard green"><div class="sc-lbl">P&L</div><div class="sc-val ${diff>=0?'green':'red'}">${diff>=0?'+':''}$${diff.toFixed(2)}</div><div class="sc-sub">${((diff/info.s)*100).toFixed(1)}%</div></div>
+    <div class="scard gold"><div class="sc-lbl">Balance</div><div class="sc-val gold">$${bal.toFixed(2)}</div><div class="sc-sub">Started $${opening.toFixed(4)}</div></div>
+    <div class="scard green"><div class="sc-lbl">P&L</div><div class="sc-val ${diff>=0?'green':'red'}">${diff>=0?'+':''}$${diff.toFixed(2)}</div><div class="sc-sub">${((diff/(opening||1))*100).toFixed(1)}%</div></div>
     <div class="scard blue"><div class="sc-lbl">Win Rate</div><div class="sc-val blue">${st.wr}%</div><div class="sc-sub">${st.wins}W ${st.losses}L ${st.bes}BE</div></div>
     <div class="scard purple"><div class="sc-lbl">Trades</div><div class="sc-val purple">${st.total}</div><div class="sc-sub">${st.closed} closed</div></div>
     <div class="scard ${goalDone?'green':'red'}"><div class="sc-lbl">To Target</div><div class="sc-val ${goalDone?'green':'red'}">${goalDone?'Done!':'$'+(info.t-bal).toFixed(2)}</div><div class="sc-sub">${goalDone?'✓ Achieved':'Remaining'}</div></div>
   </div>
 
-  ${renderTradeForm(num, 'Add Trade — Phase '+activePhase+' '+info.l, '+ Save to Supabase')}`;
-  const arrFiltered=applyPairFilter(applyStyleFilter(arr));
-  html += '<div class="trades-wrap fade-in"><div class="tw-header"><div class="tw-title">Trade Log — '+info.l+'</div><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">'+styleFilterHtml()+pairFilterHtml()+'<span class="tw-badge">'+arrFiltered.length+' trades</span></div></div>';
-  html += `
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr>
-          <th>#</th><th>Date</th><th>Pair</th><th>Dir</th><th>Entry</th><th>SL</th><th>TP</th>
-          <th>Result</th><th>P&L</th><th>Bal After</th><th>Style</th><th>Confluence</th><th>Entry TF</th><th>Session</th><th>RR</th><th>Notes</th><th class="pdf-section-hide"></th>
-        </tr></thead>
-        <tbody>`;
-
-  // running balance always computed over the FULL unfiltered sequence (chronological),
-  // then we only render rows that pass the style filter, keeping their true running balance
-  let runBal=info.s;
-  const runBalById={};
-  arr.forEach(t=>{ runBal+=parseFloat(t.pnl||0); runBalById[t.id]=runBal; });
-
-  if(arrFiltered.length===0){
-    html+=`<tr class="empty-row"><td colspan="17">${arr.length===0?'No trades yet — add your first trade above ☝️':'No trades match this filter'}</td></tr>`;
-  } else {
-    arrFiltered.forEach((t,i)=>{
-      const pnl=parseFloat(t.pnl||0);
-      const rb=runBalById[t.id];
-      const bc=t.result==='Win'?'bw':t.result==='Loss'?'bl':t.result==='BE'?'bb':'bo';
-      const dir=t.direction==='BUY'?'<span style="color:var(--green)">↑ BUY</span>':'<span style="color:var(--red)">↓ SELL</span>';
-      html+=`<tr class="${t.id===editingTradeId?'editing-row':''}">
-        <td style="color:var(--text3);font-size:11px">${i+1}</td>
-        <td style="color:var(--text2);white-space:nowrap">${t.trade_date||'—'}${t._pending?' <span title="Pending sync" style="color:var(--gold)">🕓</span>':''}</td>
-        <td style="font-weight:600;white-space:nowrap">${pairLabel(t.pair)}</td>
-        <td style="white-space:nowrap">${dir}</td>
-        <td class="entry-cell">${t.entry_price||'—'}</td>
-        <td class="entry-cell" style="color:var(--red)">${t.sl||'—'}</td>
-        <td class="entry-cell" style="color:var(--green)">${t.tp||'—'}</td>
-        <td><span class="badge ${bc}">${t.result}</span></td>
-        <td class="pnl-cell ${pnl>=0?'pnl-pos':'pnl-neg'}">${pnl>=0?'+':''}$${pnl.toFixed(2)}</td>
-        <td style="font-family:var(--mono);font-size:12px;color:${rb>=info.s?'var(--text)':'var(--red)'}">$${rb.toFixed(2)}</td>
-        <td style="color:var(--text2);font-size:12px;white-space:nowrap">${t.trading_style||'—'}</td>
-        <td style="color:var(--text2);font-family:var(--mono);font-size:11px;white-space:nowrap">${t.confluence||'—'}</td>
-        <td style="color:var(--text2);font-family:var(--mono);font-size:12px;white-space:nowrap">${t.entry_timeframe||'—'}</td>
-        <td style="color:var(--text2);font-size:12px;white-space:nowrap" title="${t.session_time||''}">${t.session||'—'}</td>
-        <td style="color:var(--text2);font-family:var(--mono);font-size:12px;white-space:nowrap">${t.rr_ratio||'—'}</td>
-        <td style="color:var(--text2);min-width:140px;max-width:220px;white-space:normal;word-break:break-word;line-height:1.5;font-size:12px;padding:8px 12px">${t.notes||'—'}</td>
-        ${tradeRowActions(t.id)}
-      </tr>`;
-    });
-  }
-  html+=`</tbody></table></div></div>`;
+  ${renderTradeForm(num, 'Add Trade — Phase '+activePhase+' '+info.l, '+ Save record', false)}`;
+  html+=recordTable(arr,num,info.l);
   document.getElementById('mainContent').innerHTML=html;
 }
 
@@ -1020,7 +826,7 @@ function renderOverview(){
   const isDemo=activePhase===0;
   const demoBal=globalDemoBalance();
   const curBal = isDemo?demoBal:phaseBalance(activePhase);
-  const allPhaseTrades=allTrades.filter(t=>t.month_num>0);
+  const allPhaseTrades=phaseTrades();
   const gs=stats(allPhaseTrades);
   const totalProg=overallProgressPct();
 
@@ -1035,7 +841,7 @@ function renderOverview(){
     <div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">${gs.wins}</div></div>
     <div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">${gs.losses}</div></div>
     <div class="scard blue"><div class="sc-lbl">Win Rate</div><div class="sc-val blue">${gs.wr}%</div></div>
-    <div class="scard purple"><div class="sc-lbl">Total P&L</div><div class="sc-val ${gs.totalPnl>=0?'green':'red'}">${gs.totalPnl>=0?'+':''}$${gs.totalPnl.toFixed(2)}</div></div>
+    <div class="scard purple"><div class="sc-lbl">Total P&L</div><div class="sc-val ${gs.totalPnl>=0?'green':'red'}">${gs.totalPnl>=0?'+':''}$${gs.totalPnl.toFixed(4)}</div></div>
   </div>
   <div class="ov-grid fade-in">
     <div class="ov-card">
@@ -1045,7 +851,7 @@ function renderOverview(){
     DEMO_MONTHS.forEach((dm,i)=>{
       const num=-(i+1);
       const arr=tradesForMonthNum(num);
-      const pnl=arr.reduce((a,t)=>a+parseFloat(t.pnl||0),0);
+      const pnl=arr.reduce((a,t)=>a+JC.value(t),0);
       const st=stats(arr);
       html+=`<div class="bal-item">
         <div class="bi-num">${i+1}</div>
@@ -1066,7 +872,8 @@ function renderOverview(){
       const arr=tradesForMonthNum(num);
       const bal=realBalance(activePhase-1,i);
       const hasTrades=arr.length>0;
-      const pct=hasTrades?((bal-m.s)/m.s*100):null;
+      const opening=i===0?ph.start:realBalance(activePhase-1,i-1);
+      const pct=hasTrades&&opening!==0?((bal-opening)/opening*100):null;
       const goalDone=hasTrades&&bal>=m.t;
       html+=`<div class="bal-item">
         <div class="bi-num">${i+1}</div>
@@ -1086,7 +893,7 @@ function renderOverview(){
 
   html+=`</div><div class="ov-card"><div class="ov-card-title">Trading Style Performance</div>`;
   TRADING_STYLES.forEach(style=>{
-    const arr=allTrades.filter(t=>t.trading_style===style);
+    const arr=phaseTrades().filter(t=>t.trading_style===style);
     const s=stats(arr);
     if(s.total===0){
       html+=`<div class="bal-item"><div class="bi-info"><div class="bi-label">${style}</div></div><div class="bi-right"><div class="bi-val" style="color:var(--text3)">No trades</div></div></div>`;
@@ -1098,7 +905,7 @@ function renderOverview(){
         </div>
         <div class="bi-right">
           <div class="bi-val">${s.wr}% WR</div>
-          <div class="bi-pct ${s.totalPnl>=0?'pct-pos':'pct-neg'}">${s.totalPnl>=0?'+':''}$${s.totalPnl.toFixed(2)}</div>
+          <div class="bi-pct ${s.totalPnl>=0?'pct-pos':'pct-neg'}">${s.totalPnl>=0?'+':''}$${s.totalPnl.toFixed(4)}</div>
         </div>
       </div>`;
     }
@@ -1115,7 +922,7 @@ function renderPhasePlan(){
   let html=`
   <div class="phase-header fade-in">
     <h2>🗺️ Hassan FX — Full Phase Plan</h2>
-    <p>$100 se $10,000 tak ka safar + FTMO $25K & $100K — ~3.5 Saal</p>
+    <p>$100 se $10,000 tak ka safar + FTMO $25K & $100K — Illustrative targets, not guaranteed returns</p><p class="muted">Legacy challenge fees, rules and income estimates have not been verified. Check the provider before committing money.</p>
     <div class="current-badge">Active: ${activePhase===0?'Demo Phase':'Phase '+activePhase} · Click "▶ Active" to switch phases</div>
   </div>
 
@@ -1131,13 +938,13 @@ function renderPhasePlan(){
     </div>
     <div class="phase-card-body">
       <div style="font-size:13px;color:var(--text2);line-height:1.7;">
-        Strategy nahi — <strong style="color:var(--text)">confidence build karna</strong> hai. Consistent profitable weeks. Emotional hote hi screen band. December 2026 ke baad check karo: Win rate 50%+? 3 consecutive profitable months? Tab real pe utro!
+        <strong style="color:var(--text)">Process discipline aur strategy validation</strong> pe focus. Consistent profitable weeks. Emotional hote hi screen band. Review execution discipline and demo results before considering real capital. Three profitable months is a target, not proof of an edge.
       </div>
       <div class="phase-footer" style="margin-top:.75rem">
         <div class="pf-item">📅 <span>6 months practice</span></div>
-        <div class="pf-item">🎯 <span>Target: $250 demo profit</span></div>
+        <div class="pf-item">🎯 <span>Target: process consistency</span></div>
         <div class="pf-item">📒 <span>Journal mein har trade log karo</span></div>
-        <div class="pf-item">✅ <span>Real start: January 2027</span></div>
+        <div class="pf-item">✅ <span>Real start: only after proven discipline</span></div>
       </div>
     </div>
   </div>
@@ -1302,7 +1109,7 @@ function renderPhasePlan(){
       <div class="rules-grid">
         <div class="rule-item" style="border-left:3px solid var(--red)"><div class="rule-num">Rule 1</div><div class="rule-text">🛑 Emotional hote hi screen band karo</div></div>
         <div class="rule-item" style="border-left:3px solid var(--gold)"><div class="rule-num">Rule 2</div><div class="rule-text">📊 Max 3 trades per day</div></div>
-        <div class="rule-item" style="border-left:3px solid var(--red)"><div class="rule-num">Rule 3</div><div class="rule-text">❌ 3 consecutive loss → us din band</div></div>
+        <div class="rule-item" style="border-left:3px solid var(--red)"><div class="rule-num">Rule 3</div><div class="rule-text">❌ 2 wins ya 2 losses → us din band</div></div>
         <div class="rule-item" style="border-left:3px solid var(--blue)"><div class="rule-num">Rule 4</div><div class="rule-text">🌙 No Asian session entries</div></div>
         <div class="rule-item" style="border-left:3px solid var(--purple)"><div class="rule-num">Rule 5</div><div class="rule-text">💪 Discipline = sab kuch</div></div>
         <div class="rule-item" style="border-left:3px solid var(--green)"><div class="rule-num">Rule 6</div><div class="rule-text">📒 Har trade journal mein log karo</div></div>
@@ -1315,88 +1122,9 @@ function renderPhasePlan(){
 
 
 // ── SWITCH PHASE ──────────────────────────────────────────
-function switchPhase(phNum){
-  activePhase=phNum;
-  cur=0;
-  editingTradeId=null;
-  renderPage();
-  toast(phNum===0?'Demo Phase active!':'Phase '+phNum+' active — tabs updated!');
-}
-
-// ── FORM HELPERS ──────────────────────────────────────────
-function previewRR(){
-  const entry=parseFloat(document.getElementById('f-entry')?.value);
-  const sl=parseFloat(document.getElementById('f-sl')?.value);
-  const tp=parseFloat(document.getElementById('f-tp')?.value);
-  const pair=document.getElementById('f-pair')?.value;
-  const mult=PIP_MULTIPLIER[pair]||10;
-  const el=document.getElementById('rr-preview');
-  if(!el) return;
-  if(entry&&sl&&sl!==entry){
-    const risk=Math.abs(entry-sl);
-    const slPips=Math.round(risk*mult);
-    let txt='SL: '+slPips+' pips';
-    let rr=0;
-    if(tp){
-      const reward=Math.abs(tp-entry);
-      const tpPips=Math.round(reward*mult);
-      rr=Math.floor(reward/risk);
-      txt='SL: '+slPips+' pips  |  TP: '+tpPips+' pips  |  RR: 1:'+rr;
-      const rrEl=document.getElementById('f-rr');
-      if(rrEl) rrEl.value='1:'+rr;
-    }
-    el.textContent=txt;
-    el.style.color=rr>=2?'var(--green)':'var(--gold)';
-  } else {
-    if(el) el.textContent='';
-  }
-}
-
-function onResultChange(){
-  const r=document.getElementById('f-result').value;
-  const pnlEl=document.getElementById('f-pnl');
-  if(!pnlEl) return;
-  if(r==='BE') pnlEl.value='0';
-  pnlEl.placeholder=r==='Win'?'+15.50':r==='Loss'?'-8.20':r==='BE'?'0.00':'(open)';
-}
-
-function onPnlInput(){
-  const r=document.getElementById('f-result').value;
-  const val=document.getElementById('f-pnl').value;
-  const pnl=parseFloat(val);
-  if(!isNaN(pnl)){
-    if(r==='Win'&&pnl<0) document.getElementById('f-pnl').value=Math.abs(pnl);
-    if(r==='Loss'&&pnl>0) document.getElementById('f-pnl').value=-Math.abs(pnl);
-  }
-}
-
-function onStyleChange(){
-  const styleEl=document.getElementById('f-style');
-  const confEl=document.getElementById('f-confluence');
-  if(!styleEl||!confEl) return;
-  const auto=STYLE_CONFLUENCE[styleEl.value];
-  if(auto) confEl.value=auto;
-}
-
-function clearForm(){
-  ['f-entry','f-sl','f-tp','f-pnl','f-rr','f-notes'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el) el.value='';
-  });
-  const pairEl=document.getElementById('f-pair'); if(pairEl) pairEl.selectedIndex=0;
-  const dirEl=document.getElementById('f-dir'); if(dirEl) dirEl.selectedIndex=0;
-  const resEl=document.getElementById('f-result'); if(resEl) resEl.selectedIndex=0;
-  const styleEl=document.getElementById('f-style'); if(styleEl) styleEl.selectedIndex=0;
-  const confEl=document.getElementById('f-confluence'); if(confEl) confEl.selectedIndex=0;
-  const tfEl=document.getElementById('f-entry-tf'); if(tfEl) tfEl.selectedIndex=0;
-  const sesEl=document.getElementById('f-session'); if(sesEl) sesEl.selectedIndex=0;
-  const dateEl=document.getElementById('f-date'); if(dateEl) dateEl.value=todayISO();
-  ['f-displacement','f-choch','f-engulf','f-retest'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el) el.checked=false;
-  });
-  const rp=document.getElementById('rr-preview');
-  if(rp) rp.textContent='';
+async function switchPhase(phNum){
+ try{await Store.mutate(s=>{s.settings.activePhase=phNum;});activePhase=phNum;cur=phNum===0?ensureDemoMonth(todayISO()):0;editingTradeId=null;renderPage();toast('Phase switched.');}
+ catch(e){toast(e.message,'error');}
 }
 
 // ── EDIT / CANCEL EDIT ────────────────────────────────────
@@ -1415,882 +1143,35 @@ function cancelEdit(){
   renderPage();
 }
 
-// ── SUBMIT (handles both Add + Update) ───────────────────
-async function submitTrade(monthNum){
-  const pnlEl=document.getElementById('f-pnl');
-  const pnlVal=pnlEl?pnlEl.value.trim():'';
-  if(pnlVal===''){ toast('P&L amount required!','error'); return; }
-  const pnlNum=parseFloat(pnlVal);
-  if(isNaN(pnlNum)){ toast('P&L must be a number!','error'); return; }
-
-  const isEditing=editingTradeId!=null;
-  const btn=document.getElementById('add-btn');
-  if(btn){btn.disabled=true;btn.textContent=isEditing?'Updating...':'Saving...';}
-
-  const trade={
-    month_num: monthNum,
-    trade_date: document.getElementById('f-date').value||null,
-    pair: document.getElementById('f-pair').value,
-    direction: document.getElementById('f-dir').value,
-    entry_price: parseFloat(document.getElementById('f-entry').value)||null,
-    sl: parseFloat(document.getElementById('f-sl').value)||null,
-    tp: parseFloat(document.getElementById('f-tp').value)||null,
-    result: document.getElementById('f-result').value,
-    pnl: pnlNum,
-    rr_ratio: document.getElementById('f-rr').value||null,
-    trading_style: document.getElementById('f-style').value,
-    confluence: document.getElementById('f-confluence').value,
-    entry_timeframe: document.getElementById('f-entry-tf').value,
-    session: document.getElementById('f-session').value,
-    session_time: SESSION_TIMES[document.getElementById('f-session').value]||null,
-    notes: document.getElementById('f-notes').value||null
-  };
-
-  const dispEl=document.getElementById('f-displacement');
-  if(dispEl){
-    trade.displacement = dispEl.checked;
-    trade.choch = document.getElementById('f-choch').checked;
-    trade.engulf = document.getElementById('f-engulf').checked;
-    trade.retest = document.getElementById('f-retest').checked;
-  }
-
-  try{
-    if(isOffline()) throw new TypeError('offline');
-    if(isEditing){
-      const updated=await sbUpdate(editingTradeId, trade);
-      const idx=allTrades.findIndex(t=>t.id===editingTradeId);
-      if(idx>-1) allTrades[idx]=updated[0];
-      toast(`✓ Trade updated! PnL: ${pnlNum>=0?'+':''}$${pnlNum.toFixed(2)}`);
-      editingTradeId=null;
-    } else {
-      const inserted=await sbInsert(trade);
-      allTrades.push(inserted[0]);
-      toast(`✓ Saved! PnL: ${pnlNum>=0?'+':''}$${pnlNum.toFixed(2)}`);
-    }
-    clearForm();
-    renderPage();
-  } catch(e){
-    if(isNetworkError(e)){
-      if(isEditing){
-        enqueue({entity:'trade', action:'update', targetId:editingTradeId, payload:trade});
-        const idx=allTrades.findIndex(t=>t.id===editingTradeId);
-        if(idx>-1) allTrades[idx]={...allTrades[idx], ...trade, _pending:true};
-        editingTradeId=null;
-      } else {
-        const localId='local-'+Date.now()+'-'+Math.random().toString(36).slice(2);
-        enqueue({entity:'trade', action:'insert', key:localId, payload:trade});
-        allTrades.push({...trade, id:localId, _pending:true});
-      }
-      toast('📴 Offline — trade queued, will sync automatically','error');
-      clearForm();
-      renderPage();
-    } else {
-      toast((isEditing?'Update failed: ':'Save failed: ')+e.message,'error');
-      if(btn){btn.disabled=false;btn.textContent=isEditing?'✓ Update Trade':'+ Save to Supabase';}
-    }
-  }
-}
-
-// ── DELETE ────────────────────────────────────────────────
-async function removeTrade(id, btn){
-  if(!confirm('Delete this trade?')) return;
-  if(btn) btn.disabled=true;
-  try{
-    if(isOffline()) throw new TypeError('offline');
-    await sbDelete(id);
-    allTrades=allTrades.filter(t=>t.id!==id);
-    if(editingTradeId===id){ editingTradeId=null; }
-    toast('Trade deleted','error');
-    renderPage();
-  } catch(e){
-    if(isNetworkError(e)){
-      if(String(id).startsWith('local-')){
-        const q=getQueue().filter(item=> !(item.entity==='trade' && (item.key===id || item.targetId===id)));
-        saveQueue(q);
-      } else {
-        enqueue({entity:'trade', action:'delete', targetId:id});
-      }
-      allTrades=allTrades.filter(t=>t.id!==id);
-      if(editingTradeId===id){ editingTradeId=null; }
-      toast('📴 Offline — delete queued','error');
-      renderPage();
-    } else {
-      toast('Delete failed: '+e.message,'error');
-      if(btn) btn.disabled=false;
-    }
-  }
-}
-
 // ── RENDER ────────────────────────────────────────────────
 function renderPage(){
-  updateTopbar();
-  renderTabs();
-  if(cur===-5) renderH1SD();
-  else if(cur===-3) renderChallenge();
-  else if(cur===-2) renderPhasePlan();
-  else if(cur===-1) renderOverview();
-  else if(activePhase===0) renderDemoMonth(cur);
+  updateTopbar();renderTabs();
+  if(cur===-7)renderStorage();
+  else if(cur===-6)renderWeekly();
+  else if(cur===-8)renderForward();
+  else if(cur===-2)renderPhasePlan();
+  else if(cur===-1)renderOverview();
+  else if(activePhase===0)renderDemoMonth(cur);
   else renderMonth(cur);
-}
-
-// ── CHALLENGES — 3 AUTO-PROGRESSING STEPS ────────────────
-const CHALLENGE_DAYS = 30;
-const CHALLENGE_STEPS = [
-  { num:1,  start:3000,   target:5000,   backup:0,      withdraw:2500,  label:'Round 1 · $30 → $50' },
-  { num:2,  start:2500,   target:5000,   backup:2500,   withdraw:0,     label:'Round 2 · $25 → $50' },
-  { num:3,  start:5000,   target:7500,   backup:5000,   withdraw:2500,  label:'Round 3 · $50 → $75' },
-  { num:4,  start:5000,   target:10000,  backup:7500,   withdraw:2500,  label:'Round 4 · $50 → $100' },
-  { num:5,  start:7500,   target:17500,  backup:10000,  withdraw:2500,  label:'Round 5 · $75 → $175' },
-  { num:6,  start:15000,  target:30000,  backup:20000,  withdraw:10000, label:'Round 6 · $150 → $300' },
-  { num:7,  start:20000,  target:50000,  backup:35000,  withdraw:15000, label:'Round 7 · $200 → $500' },
-  { num:8,  start:35000,  target:50000,  backup:42500,  withdraw:7500,  label:'Round 8 · $350 → $500' },
-  { num:9,  start:40000,  target:100000, backup:72500,  withdraw:27500, label:'Round 9 · $400 → $1,000' },
-  { num:10, start:70000,  target:150000, backup:112500, withdraw:37500, label:'Round 10 · $700 → $1,500' },
-];
-const CHALLENGE_DAILY_TARGET_PCT = 0.10; // used just for display, not enforced
-
-function getStepDbPrefix(stepNum){ return 'step'+stepNum+'_'; }
-
-async function loadChallengeData(force){
-  if(challengeData && !force) return challengeData;
-  try{
-    const res = await fetch(`${SB_URL}/rest/v1/challenge_days?select=*&order=day_num.asc`,{headers:HEADERS});
-    if(!res.ok){ challengeData={}; return challengeData; }
-    const rows = await res.json();
-    const map = {};
-    rows.forEach(r=>{ map[r.day_num]=r; });
-    challengeData = map;
-    return map;
-  }catch(e){ challengeData={}; return challengeData; }
-}
-
-async function saveChallengDay(dayNum, data){
-  const res = await fetch(`${SB_URL}/rest/v1/challenge_days`, {
-    method:'POST',
-    headers:{...HEADERS,'Prefer':'resolution=merge-duplicates,return=representation'},
-    body: JSON.stringify({day_num:dayNum, ...data})
-  });
-  if(!res.ok){ const e=await res.text(); throw new Error(e); }
-  return await res.json();
-}
-
-// Get the balance progress for a given step, based on its own day range (30 days per step)
-function getStepDayRange(stepIdx){
-  const startDay = stepIdx*CHALLENGE_DAYS + 1;
-  const endDay = startDay + CHALLENGE_DAYS - 1;
-  return {startDay, endDay};
-}
-
-function getStepStatus(stepIdx, data){
-  const step = CHALLENGE_STEPS[stepIdx];
-  const {startDay,endDay} = getStepDayRange(stepIdx);
-  let lastBal = step.start;
-  let filled = 0;
-  let totalWithdrawn = 0;
-  for(let d=startDay; d<=endDay; d++){
-    const row = data[d];
-    if(row && row.ending_balance){
-      lastBal = parseFloat(row.ending_balance);
-      filled++;
-    }
-    if(row && row.withdrawal){
-      totalWithdrawn += parseFloat(row.withdrawal)||0;
-    }
-  }
-  const done = lastBal >= step.target;
-  const prog = Math.min(100, ((lastBal-step.start)/(step.target-step.start))*100);
-  return {lastBal, filled, done, prog, startDay, endDay, totalWithdrawn};
-}
-
-function isStepUnlocked(stepIdx, data){
-  if(stepIdx===0) return true;
-  const prev = getStepStatus(stepIdx-1, data);
-  return prev.done;
-}
-
-let activeChallengeStep = 0; // which step tab is being viewed
-
-async function renderChallenge(){
-  const loadingHtml='<div class="loading-overlay"><div class="spinner"></div> Loading challenge data...</div>';
-  if(!challengeData) document.getElementById('mainContent').innerHTML=loadingHtml;
-  const data = await loadChallengeData();
-
-  // Auto-advance to first not-yet-completed unlocked step, only on first load
-  if(!window._challengeAutoAdvanced){
-    for(let i=0;i<CHALLENGE_STEPS.length;i++){
-      const st=getStepStatus(i,data);
-      if(isStepUnlocked(i,data) && !st.done){ activeChallengeStep=i; break; }
-      if(i===CHALLENGE_STEPS.length-1) activeChallengeStep=i;
-    }
-    window._challengeAutoAdvanced = true;
-  }
-
-  const statuses = CHALLENGE_STEPS.map((s,i)=>getStepStatus(i,data));
-  const unlocks = CHALLENGE_STEPS.map((s,i)=>isStepUnlocked(i,data));
-
-  let html = `
-  <div class="phase-header fade-in" style="border-color:var(--green);background:linear-gradient(135deg,#001a0e,#0e1523);">
-    <h2 style="color:var(--green)">💰 Challenges</h2>
-    <p>3-Step Auto-Progressing Challenge · $50 → $300</p>
-    <div class="current-badge" style="background:var(--green);color:#000;">
-      Viewing: ${CHALLENGE_STEPS[activeChallengeStep].label}
-    </div>
-  </div>
-
-  <div class="phases-grid fade-in" style="margin-bottom:1.25rem;">`;
-
-  CHALLENGE_STEPS.forEach((step,i)=>{
-    const st = statuses[i];
-    const unlocked = unlocks[i];
-    const isActive = activeChallengeStep===i;
-    const cardClass = st.done?'completed-phase':isActive?'active-phase':(unlocked?'':'locked-phase');
-    const numClass = st.done?'pn-done':isActive?'pn-active':'pn-locked';
-    const statusLabel = st.done?'✓ Complete':isActive?'▶ Viewing':unlocked?'Unlock':'🔒 Locked';
-    const statusClass = st.done?'psb-done':isActive?'psb-active':'psb-locked';
-
-    html+=`
-    <div class="phase-card ${cardClass}" style="${!unlocked?'opacity:.55':''}">
-      <div class="phase-card-header">
-        <div class="phase-num ${numClass}">${step.num}</div>
-        <div class="phase-card-title">
-          <div class="pct-name">${step.label}</div>
-          <div class="pct-range">Backup after: $${(step.backup/100).toFixed(0)} &nbsp;·&nbsp; ${st.filled} days logged</div>
-        </div>
-        <button class="phase-status-badge ${statusClass}" ${unlocked?`onclick="switchChallengeStep(${i})"`:'disabled'}>${statusLabel}</button>
-      </div>
-      <div class="phase-card-body">
-        <div class="phase-months-grid">
-          <div class="pm-item"><div class="pm-label">Start</div><div class="pm-range">${step.start}¢ ($${(step.start/100).toFixed(0)})</div></div>
-          <div class="pm-item"><div class="pm-label">Target</div><div class="pm-range">${step.target}¢ ($${(step.target/100).toFixed(0)})</div></div>
-          <div class="pm-item"><div class="pm-label">Current</div><div class="pm-range" style="color:${st.done?'var(--green)':'var(--gold)'}">${st.lastBal}¢ ($${(st.lastBal/100).toFixed(2)})</div></div>
-          <div class="pm-item"><div class="pm-label">Withdraw</div><div class="pm-range" style="color:var(--red)">$${(step.withdraw/100).toFixed(0)}</div></div>
-          <div class="pm-item"><div class="pm-label">Backup After</div><div class="pm-range" style="color:var(--blue)">$${(step.backup/100).toFixed(0)}</div></div>
-        </div>
-        <div class="prog-track" style="margin-top:8px">
-          <div class="prog-fill" style="width:${st.prog}%;background:${st.done?'var(--green)':'linear-gradient(90deg,var(--gold),var(--gold2))'}"></div>
-        </div>
-        <div style="margin-top:10px;text-align:right">
-          <button class="btn btn-ghost" style="font-size:11px;padding:5px 12px" onclick="exportStepToExcel(${i})">📊 Export ${step.label} Data</button>
-        </div>
-      </div>
-    </div>`;
-
-    if(st.done && i<CHALLENGE_STEPS.length-1){
-      const nextStep = CHALLENGE_STEPS[i+1];
-      const wd = step.withdraw/100;
-      html+=`<div class="phase-card fade-in" style="border-color:var(--gold);background:linear-gradient(135deg,#1a1200,#0e1523);">
-        <div class="phase-card-body" style="text-align:center;padding:1.25rem">
-          <div style="font-size:22px;margin-bottom:6px">🎉</div>
-          <div style="font-size:15px;font-weight:700;color:var(--gold);margin-bottom:6px">${step.label} Complete!</div>
-          <div style="font-size:13px;color:var(--text2);line-height:1.6">
-            Zabardast! $${(step.target/100).toFixed(0)} achieve kar liya! 💪<br>
-            Withdraw kar lo <strong style="color:var(--green)">$${wd.toFixed(0)}</strong>, baaki <strong style="color:var(--gold)">$${(nextStep.start/100).toFixed(0)}</strong> se next step shuru karo!
-          </div>
-        </div>
-      </div>`;
-    }
-  });
-
-  html+=`</div>`;
-
-  // Active step detail + table
-  const step = CHALLENGE_STEPS[activeChallengeStep];
-  const st = statuses[activeChallengeStep];
-  const {startDay,endDay} = st;
-
-  html += `
-  <div class="prog-wrap fade-in">
-    <div class="prog-top">
-      <span class="prog-label">${step.label} Progress</span>
-      <span class="prog-pct" style="color:${st.done?'var(--green)':'var(--gold)'}">${st.done?'✓ DONE!':st.prog.toFixed(1)+'%'}</span>
-    </div>
-    <div class="prog-track">
-      <div class="prog-fill" style="width:${st.prog}%;background:${st.done?'var(--green)':'linear-gradient(90deg,var(--gold),var(--gold2))'}"></div>
-    </div>
-    <div class="prog-milestones">
-      <span class="prog-m">${step.start}¢ ($${(step.start/100).toFixed(0)})</span>
-      <span class="prog-m">${step.target}¢ ($${(step.target/100).toFixed(0)}) 🎯</span>
-    </div>
-  </div>
-
-  <div class="stats-row fade-in">
-    <div class="scard green"><div class="sc-lbl">Current Balance</div><div class="sc-val green">${st.lastBal}¢</div><div class="sc-sub">$${(st.lastBal/100).toFixed(2)}</div></div>
-    <div class="scard gold"><div class="sc-lbl">Remaining</div><div class="sc-val gold">${Math.max(0,step.target-st.lastBal)}¢</div><div class="sc-sub">$${(Math.max(0,step.target-st.lastBal)/100).toFixed(2)}</div></div>
-    <div class="scard blue"><div class="sc-lbl">Days Filled</div><div class="sc-val blue">${st.filled}</div><div class="sc-sub">of ${CHALLENGE_DAYS}</div></div>
-    <div class="scard red"><div class="sc-lbl">Total Withdrawn</div><div class="sc-val red">$${(st.totalWithdrawn/100).toFixed(2)}</div><div class="sc-sub">this step</div></div>
-  </div>
-
-  <div class="add-section fade-in">
-    <div class="section-title">💸 Withdraw From This Step</div>
-    <div class="form-grid">
-      <div class="fg"><label>Amount (in cents)</label><input type="number" id="wd-amount" placeholder="e.g. 1100 = $11"></div>
-      <div class="fg"><label>Date (optional)</label><input type="date" id="wd-date" value="${new Date().toISOString().split('T')[0]}"></div>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-gold" id="wd-btn" onclick="submitWithdraw(${activeChallengeStep})">💸 Withdraw</button>
-      <span style="font-size:11px;color:var(--text3)">Balance auto-adjusts. Recorded for history.</span>
-    </div>
-  </div>
-
-  <div class="trades-wrap fade-in">
-    <div class="tw-header">
-      <div class="tw-title">${step.label} — Daily Log</div>
-      <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-        <button class="btn btn-ghost" style="font-size:11px;padding:5px 12px" onclick="exportStepToExcel(${activeChallengeStep})">📊 Export ${step.label} Data</button>
-        <span class="tw-badge">${CHALLENGE_DAYS} days</span>
-      </div>
-    </div>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr>
-          <th>#</th>
-          <th>Date</th>
-          <th>Starting Balance</th>
-          <th>Trades (W/L)</th>
-          <th>Result</th>
-          <th>Ending Balance</th>
-          <th>Withdrawn</th>
-          <th>Notes</th>
-          <th></th>
-        </tr></thead>
-        <tbody>`;
-
-  let runBal = step.start;
-  for(let i=0; i<CHALLENGE_DAYS; i++){
-    const d = startDay + i;
-    const row = data[d] || {};
-    const endBal = row.ending_balance ? parseFloat(row.ending_balance) : null;
-    const withdrawal = row.withdrawal ? parseFloat(row.withdrawal) : 0;
-    const isFilled = endBal !== null;
-    const startBal = runBal;
-    if(isFilled) runBal = endBal;
-    const gain = isFilled ? endBal - startBal : null;
-    const targetMet = gain !== null && gain > 0;
-
-    html += `<tr style="${(isFilled||withdrawal)?'':'opacity:0.6'}">
-      <td style="color:var(--text3);font-size:11px;font-weight:600;">${i+1}</td>
-      <td>
-        <input type="text" value="${row.trade_date||''}"
-          placeholder="Day ${i+1}"
-          style="background:var(--s3);border:1px solid var(--border2);border-radius:5px;color:var(--text);padding:5px 7px;font-size:12px;width:80px;font-family:var(--sans);"
-          onchange="updateChallenge(${d},'trade_date',this.value)">
-      </td>
-      <td style="font-family:var(--mono);font-size:12px;color:var(--text2)">${startBal}¢</td>
-      <td>
-        <input type="text" value="${row.trades||''}"
-          placeholder="W/W or W/L/W"
-          style="background:var(--s3);border:1px solid var(--border2);border-radius:5px;color:var(--text);padding:5px 7px;font-size:12px;width:100px;font-family:var(--mono);"
-          onchange="updateChallenge(${d},'trades',this.value)">
-      </td>
-      <td>
-        <select onchange="updateChallenge(${d},'result',this.value)"
-          style="background:var(--s3);border:1px solid var(--border2);border-radius:5px;color:var(--text);padding:5px 7px;font-size:12px;font-family:var(--sans);">
-          <option value="">—</option>
-          <option value="✅ Target Met" ${row.result==='✅ Target Met'?'selected':''}>✅ Target Met</option>
-          <option value="📈 Partial" ${row.result==='📈 Partial'?'selected':''}>📈 Partial</option>
-          <option value="🛑 Loss Day" ${row.result==='🛑 Loss Day'?'selected':''}>🛑 Loss Day</option>
-          <option value="⏸️ Rest Day" ${row.result==='⏸️ Rest Day'?'selected':''}>⏸️ Rest Day</option>
-        </select>
-      </td>
-      <td>
-        <input type="number" value="${row.ending_balance||''}"
-          placeholder="${startBal}"
-          style="background:var(--s3);border:1px solid ${isFilled?(targetMet?'var(--green)':'var(--red)'):'var(--border2)'};border-radius:5px;color:${isFilled?(targetMet?'var(--green)':'var(--red)'):'var(--text)'};padding:5px 7px;font-size:12px;width:80px;font-family:var(--mono);font-weight:600;"
-          onchange="updateChallenge(${d},'ending_balance',this.value)">
-        <span style="font-size:10px;color:var(--text3)">¢</span>
-      </td>
-      <td style="font-family:var(--mono);font-size:12px;${withdrawal?'color:var(--red);font-weight:600':'color:var(--text3)'}">
-        ${withdrawal?'-'+withdrawal+'¢':'—'}
-      </td>
-      <td>
-        <input type="text" value="${row.notes||''}"
-          placeholder="Notes..."
-          style="background:var(--s3);border:1px solid var(--border2);border-radius:5px;color:var(--text);padding:5px 7px;font-size:12px;width:140px;font-family:var(--sans);"
-          onchange="updateChallenge(${d},'notes',this.value)">
-      </td>
-      <td>
-        ${isFilled?'<span style="color:var(--green);font-size:14px">✓</span>':'<span style="color:var(--text3);font-size:11px">—</span>'}
-      </td>
-    </tr>`;
-  }
-
-  html += `</tbody></table></div></div>`;
-  document.getElementById('mainContent').innerHTML = html;
-}
-
-// ── WITHDRAW FROM STEP ────────────────────────────────────
-async function submitWithdraw(stepIdx){
-  const amtEl = document.getElementById('wd-amount');
-  const dateEl = document.getElementById('wd-date');
-  const amt = parseFloat(amtEl.value);
-  if(!amt || amt<=0){ toast('Enter a valid withdraw amount in cents!','error'); return; }
-
-  const btn = document.getElementById('wd-btn');
-  if(btn){ btn.disabled=true; btn.textContent='Saving...'; }
-
-  const step = CHALLENGE_STEPS[stepIdx];
-  const {startDay,endDay} = getStepDayRange(stepIdx);
-  // Find the last filled day in this step to attach the withdrawal to;
-  // if none filled yet, attach to day 1 of this step.
-  let targetDay = startDay;
-  let currentBal = step.start;
-  for(let d=startDay; d<=endDay; d++){
-    if(challengeData && challengeData[d] && challengeData[d].ending_balance){
-      targetDay = d;
-      currentBal = parseFloat(challengeData[d].ending_balance);
-    }
-  }
-
-  if(amt > currentBal){
-    toast(`Can't withdraw more than current balance (${currentBal}¢)`,'error');
-    if(btn){ btn.disabled=false; btn.textContent='💸 Withdraw'; }
-    return;
-  }
-
-  const newBal = currentBal - amt;
-  const existingWithdrawal = (challengeData && challengeData[targetDay] && parseFloat(challengeData[targetDay].withdrawal||0)) || 0;
-  const newWithdrawalTotal = existingWithdrawal + amt;
-
-  try{
-    await saveChallengDay(targetDay, {
-      ending_balance: newBal,
-      withdrawal: newWithdrawalTotal,
-      trade_date: dateEl.value || (challengeData[targetDay]?.trade_date) || null
-    });
-    if(!challengeData) challengeData={};
-    challengeData[targetDay] = {...(challengeData[targetDay]||{day_num:targetDay}), ending_balance:newBal, withdrawal:newWithdrawalTotal};
-    amtEl.value='';
-    toast(`💸 Withdrew $${(amt/100).toFixed(2)} — new balance: ${newBal}¢`);
-    renderChallenge();
-  }catch(e){
-    toast('Withdraw failed: '+e.message,'error');
-    if(btn){ btn.disabled=false; btn.textContent='💸 Withdraw'; }
-  }
-}
-
-function switchChallengeStep(idx){
-  activeChallengeStep = idx;
-  renderChallenge();
-}
-
-async function updateChallenge(dayNum, field, value){
-  try{
-    if(isOffline()) throw new TypeError('offline');
-    await saveChallengDay(dayNum, {[field]:value||null});
-    if(!challengeData) challengeData={};
-    challengeData[dayNum] = {...(challengeData[dayNum]||{day_num:dayNum}), [field]:value||null};
-    renderChallenge();
-  }catch(e){
-    if(isNetworkError(e)){
-      enqueue({entity:'challenge', action:'upsert', key:dayNum, payload:{[field]:value||null}});
-      if(!challengeData) challengeData={};
-      challengeData[dayNum] = {...(challengeData[dayNum]||{day_num:dayNum}), [field]:value||null, _pending:true};
-      toast('📴 Offline — queued, will sync','error');
-      renderChallenge();
-    } else {
-      toast('Save failed: '+e.message,'error');
-    }
-  }
-}
-
-// ── EXCEL EXPORT — PER STEP ───────────────────────────────
-function exportStepToExcel(stepIdx){
-  const data = challengeData || {};
-  const step = CHALLENGE_STEPS[stepIdx];
-  const {startDay,endDay} = getStepDayRange(stepIdx);
-
-  let csvRows = [['Day','Date','Starting Balance (cents)','Trades','Result','Ending Balance (cents)','Withdrawn (cents)','Notes']];
-
-  let runBal = step.start;
-  for(let d=startDay; d<=endDay; d++){
-    const row = data[d] || {};
-    const endBal = row.ending_balance ? parseFloat(row.ending_balance) : '';
-    const withdrawal = row.withdrawal ? parseFloat(row.withdrawal) : '';
-    const startBal = runBal;
-    if(row.ending_balance) runBal = parseFloat(row.ending_balance);
-    csvRows.push([
-      (d-startDay+1),
-      row.trade_date||'',
-      startBal,
-      row.trades||'',
-      row.result||'',
-      endBal,
-      withdrawal,
-      row.notes||''
-    ]);
-  }
-
-  const csvContent = csvRows.map(r=>r.map(cell=>{
-    const s = String(cell).replace(/"/g,'""');
-    return /[",\n]/.test(s) ? `"${s}"` : s;
-  }).join(',')).join('\n');
-
-  const blob = new Blob([csvContent], {type:'text/csv;charset=utf-8;'});
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = `hassan_fx_step${step.num}_data.csv`;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
-  toast(`✓ ${step.label} data exported!`);
-}
-
-// ── OFFLINE QUEUE ─────────────────────────────────────────
-const OFFLINE_QUEUE_KEY='hfx_offline_queue';
-
-function isOffline(){ return typeof navigator!=='undefined' && navigator.onLine===false; }
-function isNetworkError(e){
-  if(e instanceof TypeError) return true;
-  if(e && e.message && /offline|fetch|network|Failed to fetch/i.test(e.message)) return true;
-  return false;
-}
-function getQueue(){
-  try{ return JSON.parse(localStorage.getItem(OFFLINE_QUEUE_KEY))||[]; }
-  catch(e){ return []; }
-}
-function saveQueue(q){
-  localStorage.setItem(OFFLINE_QUEUE_KEY, JSON.stringify(q));
-  updateSyncBadge();
-}
-function enqueue(item){
-  const q=getQueue();
-
-  // Editing a trade that hasn't synced yet — merge into its pending insert instead of a separate update
-  if(item.entity==='trade' && item.action==='update' && String(item.targetId).startsWith('local-')){
-    const insertItem=q.find(q2=>q2.entity==='trade' && q2.action==='insert' && q2.key===item.targetId);
-    if(insertItem){
-      insertItem.payload={...insertItem.payload, ...item.payload};
-      saveQueue(q);
-      return;
-    }
-  }
-
-  // Merge repeat edits to the same target into one queued op (challenge days, trade updates)
-  if((item.entity==='challenge' && item.action==='upsert') ||
-     (item.entity==='trade' && item.action==='update')){
-    const matchKey=item.entity==='trade' ? item.targetId : item.key;
-    const existing=q.find(q2=> q2.entity===item.entity && q2.action===item.action &&
-      (item.entity==='trade' ? q2.targetId===matchKey : q2.key===matchKey));
-    if(existing){
-      existing.payload={...existing.payload, ...item.payload};
-      saveQueue(q);
-      return;
-    }
-  }
-
-  q.push({qid:Date.now()+'-'+Math.random().toString(36).slice(2), ...item});
-  saveQueue(q);
-}
-function remapTradeKey(oldKey, newKey){
-  const q=getQueue();
-  let changed=false;
-  q.forEach(item=>{
-    if(item.entity==='trade' && (item.action==='update'||item.action==='delete') && item.targetId===oldKey){
-      item.targetId=newKey; changed=true;
-    }
-  });
-  if(changed) saveQueue(q);
-}
-function updateSyncBadge(){
-  const el=document.getElementById('tb-sync');
-  if(!el) return;
-  const q=getQueue();
-  if(isOffline()){
-    el.innerHTML='<span class="sync-dot sync-err"></span>Offline'+(q.length?' · '+q.length+' pending':'');
-  } else if(q.length>0){
-    el.innerHTML='<span class="sync-dot" style="background:var(--gold)"></span>'+q.length+' pending';
-  } else {
-    el.innerHTML='<span class="sync-dot sync-ok"></span>Connected';
-  }
-}
-
-async function processQueue(){
-  if(isOffline()) return;
-  let processedCount=0;
-  while(true){
-    const q=getQueue();
-    if(!q.length) break;
-    const item=q[0];
-    try{
-      if(item.entity==='trade'){
-        if(item.action==='insert'){
-          const inserted=await sbInsert(item.payload);
-          const realId=inserted[0].id;
-          const idx=allTrades.findIndex(t=>t.id===item.key);
-          if(idx>-1) allTrades[idx]=inserted[0];
-          remapTradeKey(item.key, realId);
-        } else if(item.action==='update'){
-          const updated=await sbUpdate(item.targetId, item.payload);
-          const idx=allTrades.findIndex(t=>t.id===item.targetId);
-          if(idx>-1) allTrades[idx]=updated[0];
-        } else if(item.action==='delete'){
-          await sbDelete(item.targetId);
-          allTrades=allTrades.filter(t=>t.id!==item.targetId);
-        }
-      } else if(item.entity==='challenge'){
-        await saveChallengDay(item.key, item.payload);
-        if(!challengeData) challengeData={};
-        challengeData[item.key]={...(challengeData[item.key]||{day_num:item.key}), ...item.payload, _pending:false};
-      }
-      const freshQ=getQueue();
-      freshQ.shift();
-      saveQueue(freshQ);
-      processedCount++;
-    } catch(e){
-      break; // network still flaky — stop and retry on next online event
-    }
-  }
-  if(processedCount>0){
-    toast(`✓ Synced ${processedCount} pending item(s)`);
-    renderPage();
-  }
-  updateSyncBadge();
-}
-
-window.addEventListener('online', ()=>{ toast('🌐 Back online — syncing...'); processQueue(); });
-window.addEventListener('offline', ()=>{ updateSyncBadge(); });
-
-// ── H1 STANDARD DEVIATION — FORWARD TEST TABLE ────────────
-let h1sdData = null; // cached h1_sd_trades array
-
-async function loadH1SDData(force){
-  if(h1sdData && !force) return h1sdData;
-  try{
-    const res = await fetch(`${SB_URL}/rest/v1/h1_sd_trades?select=*&order=trade_date.desc,created_at.desc`,{headers:HEADERS});
-    if(!res.ok){ h1sdData=[]; return h1sdData; }
-    h1sdData = await res.json();
-    return h1sdData;
-  }catch(e){ h1sdData=[]; return h1sdData; }
-}
-
-async function insertH1SD(trade){
-  const res = await fetch(`${SB_URL}/rest/v1/h1_sd_trades`, {
-    method:'POST',
-    headers:{...HEADERS,'Prefer':'return=representation'},
-    body: JSON.stringify(trade)
-  });
-  if(!res.ok){ const e=await res.text(); throw new Error(e); }
-  return await res.json();
-}
-
-async function deleteH1SD(id){
-  const res = await fetch(`${SB_URL}/rest/v1/h1_sd_trades?id=eq.${id}`, {method:'DELETE', headers:HEADERS});
-  if(!res.ok) throw new Error('Delete failed');
-}
-
-function h1sdStats(arr){
-  const closed=arr.filter(t=>t.result!=='Open');
-  const wins=closed.filter(t=>t.result==='Win');
-  const losses=closed.filter(t=>t.result==='Loss');
-  const bes=closed.filter(t=>t.result==='BE');
-  const wr=closed.length?Math.round(wins.length/closed.length*100):0;
-  return {total:arr.length, closed:closed.length, wins:wins.length, losses:losses.length, bes:bes.length, wr};
-}
-
-async function renderH1SD(){
-  const loadingHtml='<div class="loading-overlay"><div class="spinner"></div> Loading H1 SD data...</div>';
-  if(!h1sdData) document.getElementById('mainContent').innerHTML=loadingHtml;
-  const data = await loadH1SDData();
-  const st = h1sdStats(data);
-
-  // deviation level breakdown
-  const devLevels = ['-1 to -1.5','-2 to -2.5','-4 to -4.5'];
-  let devHtml = '';
-  devLevels.forEach(lvl=>{
-    const arr = data.filter(t=>t.deviation_level===lvl);
-    const s = h1sdStats(arr);
-    devHtml += `<div class="bal-item">
-      <div class="bi-info">
-        <div class="bi-label">${lvl} SD</div>
-        <div class="bi-bar-wrap"><div class="bi-bar" style="width:${s.wr}%;background:${s.wr>=60?'var(--green)':s.wr>=40?'var(--gold)':'var(--red)'}"></div></div>
-      </div>
-      <div class="bi-right">
-        <div class="bi-val">${s.total?s.wr+'% WR':'No trades'}</div>
-        <div class="bi-pct pct-none">${s.total} trades</div>
-      </div>
-    </div>`;
-  });
-
-  let html = `
-  <div class="phase-header fade-in" style="border-color:var(--purple);background:linear-gradient(135deg,#170a2e,#0e1523);">
-    <h2 style="color:var(--purple)">📐 H1 Standard Deviation — Forward Test</h2>
-    <p>XAUUSD · H1 timeframe · New setup being tested</p>
-    <div class="current-badge" style="background:var(--purple);color:#fff;">
-      ${st.total} trades logged · ${st.wr}% win rate
-    </div>
-  </div>
-
-  <div class="stats-row fade-in">
-    <div class="scard purple"><div class="sc-lbl">Total Trades</div><div class="sc-val purple">${st.total}</div></div>
-    <div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">${st.wins}</div></div>
-    <div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">${st.losses}</div></div>
-    <div class="scard gold"><div class="sc-lbl">Win Rate</div><div class="sc-val gold">${st.wr}%</div></div>
-  </div>
-
-  <div class="ov-card fade-in" style="margin-bottom:1.25rem;">
-    <div class="ov-card-title">Performance by Deviation Level</div>
-    ${devHtml}
-  </div>
-
-  <div class="add-section fade-in">
-    <div class="section-title">Add H1 SD Trade</div>
-    <div class="form-grid">
-      <div class="fg"><label>Date</label><input type="date" id="h1-date" value="${new Date().toISOString().split('T')[0]}"></div>
-      <div class="fg"><label>Pair</label><input type="text" id="h1-pair" value="XAUUSD" readonly style="opacity:.7"></div>
-      <div class="fg"><label>Direction</label><select id="h1-dir"><option value="BUY">↑ BUY</option><option value="SELL">↓ SELL</option></select></div>
-      <div class="fg"><label>Deviation Level</label>
-        <select id="h1-dev">
-          <option value="-1 to -1.5">-1 to -1.5 SD</option>
-          <option value="-2 to -2.5">-2 to -2.5 SD</option>
-          <option value="-4 to -4.5">-4 to -4.5 SD</option>
-        </select>
-      </div>
-      <div class="fg"><label>Confluence</label>
-        <select id="h1-confluence">
-          <option value="Direct">Direct</option>
-          <option value="FVG">FVG</option>
-          <option value="iFVG">iFVG</option>
-        </select>
-      </div>
-      <div class="fg"><label>Entry</label><input type="number" id="h1-entry" placeholder="2345.50" step="0.01" oninput="previewH1RR()"></div>
-      <div class="fg"><label>Stop Loss</label><input type="number" id="h1-sl" placeholder="2340.00" step="0.01" oninput="previewH1RR()"></div>
-      <div class="fg"><label>Take Profit</label><input type="number" id="h1-tp" placeholder="2360.00" step="0.01" oninput="previewH1RR()"></div>
-      <div class="fg"><label>Result</label><select id="h1-result"><option value="Win">✓ Win</option><option value="Loss">✗ Loss</option><option value="BE">⟳ Break Even</option><option value="Open">⏳ Open</option></select></div>
-      <div class="fg"><label>RR Ratio</label><input type="text" id="h1-rr" placeholder="1:3"></div>
-      <div class="fg" style="grid-column:1/-1"><label>Notes</label><input type="text" id="h1-notes" placeholder="Setup notes, confluence..."></div>
-    </div>
-    <div class="form-actions">
-      <button class="btn btn-gold" id="h1-btn" onclick="submitH1SD()">+ Save H1 SD Trade</button>
-      <button class="btn btn-ghost" onclick="clearH1Form()">Clear</button>
-      <span class="rr-preview" id="h1-rr-preview"></span>
-    </div>
-  </div>
-
-  <div class="trades-wrap fade-in">
-    <div class="tw-header">
-      <div class="tw-title">H1 SD Trade Log</div>
-      <span class="tw-badge">${data.length} trades</span>
-    </div>
-    <div class="tbl-wrap">
-      <table>
-        <thead><tr>
-          <th>#</th><th>Date</th><th>Pair</th><th>Dir</th><th>Deviation</th><th>Confluence</th><th>Entry</th><th>SL</th><th>TP</th>
-          <th>Result</th><th>RR</th><th>Notes</th><th></th>
-        </tr></thead>
-        <tbody>`;
-
-  if(data.length===0){
-    html+=`<tr class="empty-row"><td colspan="13">No H1 SD trades yet — add your first one above ☝️</td></tr>`;
-  } else {
-    data.forEach((t,i)=>{
-      const bc=t.result==='Win'?'bw':t.result==='Loss'?'bl':t.result==='BE'?'bb':'bo';
-      const dir=t.direction==='BUY'?'<span style="color:var(--green)">↑ BUY</span>':'<span style="color:var(--red)">↓ SELL</span>';
-      html+=`<tr>
-        <td style="color:var(--text3);font-size:11px">${i+1}</td>
-        <td style="color:var(--text2)">${t.trade_date||'—'}</td>
-        <td style="font-weight:600">${t.pair}</td>
-        <td>${dir}</td>
-        <td style="color:var(--purple);font-family:var(--mono);font-size:12px">${t.deviation_level||'—'}</td>
-        <td><span class="badge bb">${t.confluence||'—'}</span></td>
-        <td class="entry-cell">${t.entry_price||'—'}</td>
-        <td class="entry-cell" style="color:var(--red)">${t.sl||'—'}</td>
-        <td class="entry-cell" style="color:var(--green)">${t.tp||'—'}</td>
-        <td><span class="badge ${bc}">${t.result}</span></td>
-        <td style="color:var(--text2);font-family:var(--mono);font-size:12px">${t.rr_ratio||'—'}</td>
-        <td style="color:var(--text2);max-width:150px;overflow:hidden;text-overflow:ellipsis" title="${t.notes||''}">${t.notes||'—'}</td>
-        <td><button class="del-btn" onclick="removeH1SD(${t.id})">✕</button></td>
-      </tr>`;
-    });
-  }
-  html += `</tbody></table></div></div>`;
-  document.getElementById('mainContent').innerHTML = html;
-}
-
-function previewH1RR(){
-  const entry=parseFloat(document.getElementById('h1-entry')?.value);
-  const sl=parseFloat(document.getElementById('h1-sl')?.value);
-  const tp=parseFloat(document.getElementById('h1-tp')?.value);
-  const el=document.getElementById('h1-rr-preview');
-  if(!el) return;
-  if(entry&&sl&&tp&&sl!==entry){
-    const risk=Math.abs(entry-sl);
-    const reward=Math.abs(tp-entry);
-    const rr=(reward/risk).toFixed(2);
-    el.textContent='Auto RR: 1:'+rr;
-    el.style.color=parseFloat(rr)>=2?'var(--green)':'var(--gold)';
-    const rrEl=document.getElementById('h1-rr');
-    if(rrEl) rrEl.value='1:'+rr;
-  } else {
-    el.textContent='';
-  }
-}
-
-function clearH1Form(){
-  ['h1-entry','h1-sl','h1-tp','h1-rr','h1-notes'].forEach(id=>{
-    const el=document.getElementById(id);
-    if(el) el.value='';
-  });
-  const rp=document.getElementById('h1-rr-preview');
-  if(rp) rp.textContent='';
-}
-
-async function submitH1SD(){
-  const btn=document.getElementById('h1-btn');
-  if(btn){ btn.disabled=true; btn.textContent='Saving...'; }
-
-  const trade={
-    trade_date: document.getElementById('h1-date').value||null,
-    pair: 'XAUUSD',
-    direction: document.getElementById('h1-dir').value,
-    deviation_level: document.getElementById('h1-dev').value,
-    confluence: document.getElementById('h1-confluence').value,
-    entry_price: parseFloat(document.getElementById('h1-entry').value)||null,
-    sl: parseFloat(document.getElementById('h1-sl').value)||null,
-    tp: parseFloat(document.getElementById('h1-tp').value)||null,
-    result: document.getElementById('h1-result').value,
-    rr_ratio: document.getElementById('h1-rr').value||null,
-    notes: document.getElementById('h1-notes').value||null
-  };
-
-  try{
-    const inserted = await insertH1SD(trade);
-    if(!h1sdData) h1sdData=[];
-    h1sdData.unshift(inserted[0]);
-    toast('✓ H1 SD trade saved!');
-    clearH1Form();
-    renderH1SD();
-  }catch(e){
-    toast('Save failed: '+e.message,'error');
-    if(btn){ btn.disabled=false; btn.textContent='+ Save H1 SD Trade'; }
-  }
-}
-
-async function removeH1SD(id){
-  if(!confirm('Delete this H1 SD trade?')) return;
-  try{
-    await deleteH1SD(id);
-    h1sdData = h1sdData.filter(t=>t.id!==id);
-    toast('Trade deleted','error');
-    renderH1SD();
-  }catch(e){
-    toast('Delete failed','error');
-  }
+  refreshForm();
 }
 
 // ── INIT ──────────────────────────────────────────────────
 (async()=>{
-  await loadAllTrades();
-  renderPage();
-  updateSyncBadge();
-  if(!isOffline()) processQueue();
+ try{
+  const data=await Store.init();applyLocal(data);
+  activePhase=Number(data.settings.activePhase)||0;
+  cur=activePhase===0?ensureDemoMonth(todayISO()):0;
+  setSyncStatus('ok');renderPage();
+ }catch(e){
+  setSyncStatus('err');
+  document.getElementById('mainContent').innerHTML='<div class="add-section"><strong>Journal could not open</strong><p>'+E(e.message)+'</p><p>Check that the local workbook is accessible, then reload. No data was overwritten.</p></div>';
+ }
 })();
-
-if('serviceWorker' in navigator){
-  window.addEventListener('load', ()=>{
-    navigator.serviceWorker.register('./sw.js').catch(()=>{});
-  });
+</script>
+<script>
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  window.addEventListener('load', () => navigator.serviceWorker.register('./sw.js', {updateViaCache:'none'}).catch(err=>console.warn('Offline cache unavailable:',err)));
 }
 </script>
 </body>
