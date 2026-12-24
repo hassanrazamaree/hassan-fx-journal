@@ -382,10 +382,10 @@ const STARTER_DATA = {
       "confluence": "Unknown",
       "session": "Unknown",
       "session_time": "Unknown",
-      "bias": "Mixed",
+      "bias": "Bullish",
       "structure_tf": "Unknown",
       "structure_clear": "Unknown",
-      "structure_aligned": "Unknown",
+      "structure_aligned": "No",
       "liquidity_sweep": "Yes",
       "valid_poi": "Yes",
       "poi_type": "Supply",
@@ -404,25 +404,25 @@ const STARTER_DATA = {
       "entry_time": "",
       "entry_timeframe": "M5",
       "exit_time": "",
-      "exit_price": null,
-      "result": "Open",
-      "pnl_input": null,
-      "risk_input": null,
+      "exit_price": 3656.37,
+      "result": "Win",
+      "pnl_input": 200,
+      "risk_input": 200,
       "engulf": true,
       "retest": false,
       "trigger": "Sweep of the morning high at 3661.76, supply zone rejection and bearish engulfing candle. Short entry.",
-      "exit_reason": "",
+      "exit_reason": "Trailing SL hit at +1R (+40 pips).",
       "post_exit_outcome": "",
-      "notes": "24 Dec 14:36 PKT chart snapshot: 3652.27, about 80 of 100 pips in favour (81 by chart, 19 remaining). Planned stop 40 pips. Floating move only. Weekly SELL, daily neutral, H4 BUY. M5 chart levels, 0.50 lot confirmed by trader. Broker fill and exact entry time unverified.",
+      "notes": "Intraday bias bullish per trader. Countertrend SELL reached about +80 pips at 14:36 PKT. With the bullish bias in mind, moved SL to lock +40 pips. Price reversed before the 100-pip target. Exit 3656.37 and +200 USC estimated from chart levels and reported +1R. Broker fill, costs and exact times unverified.",
       "mistakes": "",
       "good_behavior": "Waited for a high sweep and bearish engulfing confirmation.",
-      "actual_source": "TradingView M5 screenshot and trader report",
+      "actual_source": "Trader-confirmed +1R trailing stop. Estimated price and P&L.",
       "created_at": "2026-12-24T09:36:00Z",
       "id": 9,
-      "pnl": null,
-      "risk_usd": null,
+      "pnl": 2,
+      "risk_usd": 2,
       "rr_ratio": "1:2.50",
-      "risk_source": ""
+      "risk_source": "Estimated from 4.00 initial price risk × 0.50 lot × 100 using the demo USC convention."
     }
   ],
   "forward": [],
@@ -431,6 +431,6 @@ const STARTER_DATA = {
   "settings": {
     "activePhase": 0,
     "version": 2,
-    "seed_revision": "2026-12-24-1"
+    "seed_revision": "2026-12-24-2"
   }
 };

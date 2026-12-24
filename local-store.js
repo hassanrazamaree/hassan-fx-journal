@@ -64,11 +64,17 @@ const Store = (() => {
   const revision=STARTER_DATA.settings.seed_revision;
   if(!revision||s.settings.seed_revision===revision)return false;
   const previousRevision=s.settings.seed_revision;
-  const incoming=STARTER_DATA.trades.filter(t=>t.id===9||(previousRevision!=='2026-12-23-2'&&t.trade_date==='2026-12-23'&&(previousRevision!=='2026-12-23-1'||t.id===8)));
+  const incoming=STARTER_DATA.trades.filter(t=>t.id===9||(!['2026-12-23-2','2026-12-24-1'].includes(previousRevision)&&t.trade_date==='2026-12-23'&&(previousRevision!=='2026-12-23-1'||t.id===8)));
   for(const seed of incoming){
    const found=s.trades.find(t=>t.trade_date===seed.trade_date&&t.pair===seed.pair&&t.direction===seed.direction&&t.record_type===seed.record_type&&JC.num(t.entry_price)!==null&&Math.abs(Number(t.entry_price)-seed.entry_price)<0.01);
    if(!found){s.trades.push({...clone(seed),id:nextTradeId(s.trades)});continue;}
-   if(seed.id===9)continue;
+   if(seed.id===9){
+    if(found.result==='Open' && found.account_currency==='USC' && Number(found.lot_size)===0.5){
+     for(const k of ['bias','structure_aligned','result','exit_price','pnl_input','risk_input','pnl','risk_usd','exit_reason','risk_source','actual_source'])found[k]=seed[k];
+     found.notes=!found.notes||found.notes==="24 Dec 14:36 PKT chart snapshot: 3652.27, about 80 of 100 pips in favour (81 by chart, 19 remaining). Planned stop 40 pips. Floating move only. Weekly SELL, daily neutral, H4 BUY. M5 chart levels, 0.50 lot confirmed by trader. Broker fill and exact entry time unverified."?seed.notes:found.notes+'\nClosure: '+seed.notes;
+    }
+    continue;
+   }
    // This revision closes the matching 23 Dec re-entry using verified broker history.
    // Keep later independent trades, user checklist edits and unrelated closed records.
    if(seed.id===8&&seed.result==='Loss'&&found.result==='Open'){
