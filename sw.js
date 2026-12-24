@@ -1,5 +1,5 @@
-const CACHE_NAME='hassan-fx-web-20261223-2a';
-const ASSETS=['./index.html','./manifest.json','./icon-192.png','./icon-512.png','./journal-core.js','./starter-data.js?v=20261223-2','./local-store.js?v=20261223-2','./journal-ui.js?v=20261223-2','./forward-core.js','./forward-ui.js','./xlsx.full.min.js','./honda.jpg'];
+const CACHE_NAME='hassan-fx-web-20261224-1';
+const ASSETS=['./index.html','./manifest.json','./icon-192.png','./icon-512.png','./journal-core.js','./starter-data.js?v=20261224-1','./local-store.js?v=20261224-1','./journal-ui.js?v=20261224-1','./forward-core.js','./forward-ui.js','./xlsx.full.min.js','./honda.jpg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('hassan-fx-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

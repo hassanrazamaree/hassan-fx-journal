@@ -64,10 +64,11 @@ const Store = (() => {
   const revision=STARTER_DATA.settings.seed_revision;
   if(!revision||s.settings.seed_revision===revision)return false;
   const previousRevision=s.settings.seed_revision;
-  const incoming=STARTER_DATA.trades.filter(t=>t.trade_date==='2026-12-23'&&(previousRevision!=='2026-12-23-1'||t.id===8));
+  const incoming=STARTER_DATA.trades.filter(t=>t.id===9||(previousRevision!=='2026-12-23-2'&&t.trade_date==='2026-12-23'&&(previousRevision!=='2026-12-23-1'||t.id===8)));
   for(const seed of incoming){
    const found=s.trades.find(t=>t.trade_date===seed.trade_date&&t.pair===seed.pair&&t.direction===seed.direction&&t.record_type===seed.record_type&&JC.num(t.entry_price)!==null&&Math.abs(Number(t.entry_price)-seed.entry_price)<0.01);
    if(!found){s.trades.push({...clone(seed),id:nextTradeId(s.trades)});continue;}
+   if(seed.id===9)continue;
    // This revision closes the matching 23 Dec re-entry using verified broker history.
    // Keep later independent trades, user checklist edits and unrelated closed records.
    if(seed.id===8&&seed.result==='Loss'&&found.result==='Open'){
