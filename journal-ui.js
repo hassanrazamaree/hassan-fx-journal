@@ -4,7 +4,7 @@ const fval=id=>document.getElementById(id)?.value??'';
 const fnum=id=>JC.num(fval(id));
 const phaseTrades=()=>allTrades.filter(t=>activePhase===0?t.month_num<0:Math.floor(t.month_num/100)===activePhase);
 const nice=(v)=>v==null?'—':String(v);
-const STRATEGIES=['Liquidity Sweep + FVG','Liquidity Sweep','Supply / Demand Rejection','CRT','Range Breakout / Retest','Other','Unknown'];
+const STRATEGIES=['Liquidity Sweep + FVG','Liquidity Sweep','Supply / Demand Rejection','Market Structure + Fib 0.618 + FVG','CRT','Range Breakout / Retest','Other','Unknown'];
 let strategyFilter='All',kindFilter='All',reviewDate=null;
 function optionList(list,value){return [...new Set([...list,...(value&&!list.includes(value)?[value]:[])])].map(v=>'<option value="'+E(v)+'" '+(v===value?'selected':'')+'>'+E(v)+'</option>').join('');}
 function fieldSelect(id,label,options,value,attrs=''){return '<div class="fg"><label for="'+id+'">'+E(label)+'</label><select id="'+id+'" '+attrs+'>'+optionList(options,value)+'</select></div>';}
@@ -149,7 +149,7 @@ function recordTable(arr,monthNum,monthLabel){
  let filtered=applyTimeRangeFilter(applyPairFilter(applyStyleFilter(arr)));
  if(strategyFilter!=='All')filtered=filtered.filter(t=>t.strategy===strategyFilter);
  if(kindFilter!=='All')filtered=filtered.filter(t=>(t.record_type||'Executed')===kindFilter);
- const strategies=[...new Set(all.map(t=>t.strategy||'Unknown'))].sort();
+ const strategies=[...new Set([...STRATEGIES,...all.map(t=>t.strategy||'Unknown')])].sort();
  const filters='<div class="filters">'+styleFilterHtml()+pairFilterHtml()+timeRangeFilterHtml()+'<select aria-label="Strategy filter" onchange="setStrategyFilter(this.value)">'+optionList(['All',...strategies],strategyFilter)+'</select><select aria-label="Record type filter" onchange="setKindFilter(this.value)">'+optionList(['All','Executed','Simulation','Missed'],kindFilter)+'</select><button class="btn btn-ghost" onclick="exportMonth('+monthNum+')">Export Excel</button></div>';
  let html='<div class="trades-wrap"><div class="tw-header"><div class="tw-title">Trade log — '+E(monthLabel)+' · '+filtered.length+' records</div>'+filters+'</div><div class="tbl-wrap"><table><thead><tr><th>Date / type</th><th>Setup</th><th>Pair / side</th><th>Entry / SL / TP</th><th>Result</th><th>Realized P&L</th><th>Plan / Actual R</th><th>Time / duration</th><th>Confirmation</th><th>Discipline</th><th>Notes</th><th>Actions</th></tr></thead><tbody>';
  if(!filtered.length)html+='<tr class="empty-row"><td colspan="12">No matching records.</td></tr>';
