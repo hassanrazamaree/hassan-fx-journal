@@ -604,7 +604,7 @@ function updateTopbar(){
   const lo=isDemo?null:activePhase*100+1, hi=isDemo?null:activePhase*100+ph.monthTargets.length;
   const allPhTrades=isDemo?allTrades.filter(t=>t.month_num<0):allTrades.filter(t=>t.month_num>=lo && t.month_num<=hi);
   const gs=stats(allPhTrades);
-  const phLabel=isDemo?'Demo Phase · Local practice':`Phase ${activePhase} · ${ph.timeline}`;
+  const phLabel=cur===-1?'Sab Strategies · Journal Summary':isDemo?'Demo Phase · Local practice':`Phase ${activePhase} · ${ph.timeline}`;
   document.getElementById('tb-balance').textContent='$'+bal.toFixed(4).replace(/(\.\d\d)0{2}$/,'$1');
   document.getElementById('tb-balance').style.color=bal>=0?'var(--gold)':'var(--red)';
   document.getElementById('tb-wr').textContent=gs.closed>0?gs.wr+'%':'—';
@@ -612,7 +612,7 @@ function updateTopbar(){
   document.getElementById('topbar-phase-label').textContent=phLabel;
   // Strategy tabs (CRT/Midnight/Morning/MS Fib) par global count nahi dikhana —
   // wahan sirf usi strategy ke apne stats dikhte hain.
-  const stratTab=(cur===-9||cur===-10||cur===-11||cur===-12||cur===-13);
+  const stratTab=(cur===-1||cur===-9||cur===-10||cur===-11||cur===-12||cur===-13);
   for(const id of ['ts-balance','ts-wr','ts-trades']){
     const el=document.getElementById(id);
     if(el) el.style.display=stratTab?'none':'';
@@ -840,96 +840,70 @@ function renderMonth(monthIdx){
 }
 
 // ── OVERVIEW ──────────────────────────────────────────────
+// Overview = sab 5 strategies ka saaf summary. Purana months/demo
+// content hata diya gaya hai; data har strategy ke apne journal se aata hai.
 function renderOverview(){
-  const isDemo=activePhase===0;
-  const demoBal=globalDemoBalance();
-  const curBal = isDemo?demoBal:phaseBalance(activePhase);
-  const allPhaseTrades=phaseTrades();
-  const gs=stats(allPhaseTrades);
-  const totalProg=overallProgressPct();
-
-  let html=`
-  <div class="overall-goal fade-in">
-    <div class="og-label">${isDemo?'Demo Phase Running':'Phase '+activePhase+' — Live Balance'}</div>
-    <div class="og-val">$${curBal.toFixed(2)}</div>
-    <div class="og-sub">${isDemo?'Demo · July–December 2026 · Confidence Building':'$100 → $10,000 Real Journey · '+totalProg.toFixed(1)+'% complete'}</div>
-  </div>
-  <div class="stats-row fade-in">
-    <div class="scard gold"><div class="sc-lbl">Total Trades</div><div class="sc-val gold">${gs.total}</div></div>
-    <div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">${gs.wins}</div></div>
-    <div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">${gs.losses}</div></div>
-    <div class="scard blue"><div class="sc-lbl">Win Rate</div><div class="sc-val blue">${gs.wr}%</div></div>
-    <div class="scard purple"><div class="sc-lbl">Total P&L</div><div class="sc-val ${gs.totalPnl>=0?'green':'red'}">${gs.totalPnl>=0?'+':''}$${gs.totalPnl.toFixed(4)}</div></div>
-  </div>
-  <div class="ov-grid fade-in">
-    <div class="ov-card">
-      <div class="ov-card-title">Month-by-Month</div>`;
-
-  if(isDemo){
-    DEMO_MONTHS.forEach((dm,i)=>{
-      const num=-(i+1);
-      const arr=tradesForMonthNum(num);
-      const pnl=arr.reduce((a,t)=>a+JC.value(t),0);
-      const st=stats(arr);
-      html+=`<div class="bal-item">
-        <div class="bi-num">${i+1}</div>
-        <div class="bi-info">
-          <div class="bi-label">${dm.full}</div>
-          <div class="bi-bar-wrap"><div class="bi-bar" style="width:${arr.length>0?Math.min(100,Math.abs(pnl)/250*100):0}%;background:${pnl>=0?'var(--blue)':'var(--red)'}"></div></div>
-        </div>
-        <div class="bi-right">
-          <div class="bi-val" style="color:${arr.length>0?'var(--text)':'var(--text3)'}">${arr.length>0?(pnl>=0?'+':'')+'$'+pnl.toFixed(2):'No trades'}</div>
-          ${arr.length>0?`<div class="bi-pct ${pnl>=0?'pct-pos':'pct-neg'}">${st.wins}W ${st.losses}L</div>`:'<div class="pct-none bi-pct">—</div>'}
-        </div>
-      </div>`;
-    });
-  } else {
-    const ph=PHASE_PLAN[activePhase-1];
-    ph.monthTargets.forEach((m,i)=>{
-      const num=activePhase*100+i+1;
-      const arr=tradesForMonthNum(num);
-      const bal=realBalance(activePhase-1,i);
-      const hasTrades=arr.length>0;
-      const opening=i===0?ph.start:realBalance(activePhase-1,i-1);
-      const pct=hasTrades&&opening!==0?((bal-opening)/opening*100):null;
-      const goalDone=hasTrades&&bal>=m.t;
-      html+=`<div class="bal-item">
-        <div class="bi-num">${i+1}</div>
-        <div class="bi-info">
-          <div class="bi-label">${m.l}</div>
-          <div class="bi-bar-wrap"><div class="bi-bar" style="width:${hasTrades?Math.min(100,(bal/m.t)*100):0}%;background:${goalDone?'var(--green)':hasTrades?'var(--gold)':'var(--s3)'}"></div></div>
-        </div>
-        <div class="bi-right">
-          <div class="bi-val" style="color:${hasTrades?(goalDone?'var(--green)':'var(--text)'):'var(--text3)'}">
-            ${hasTrades?'$'+bal.toFixed(2):'$'+m.t+' target'}
-          </div>
-          ${pct!==null?`<div class="bi-pct ${pct>=0?'pct-pos':'pct-neg'}">${pct>=0?'+':''}${pct.toFixed(1)}%</div>`:'<div class="pct-none bi-pct">—</div>'}
-        </div>
-      </div>`;
-    });
-  }
-
-  html+=`</div><div class="ov-card"><div class="ov-card-title">Trading Style Performance</div>`;
-  TRADING_STYLES.forEach(style=>{
-    const arr=phaseTrades().filter(t=>t.trading_style===style);
-    const s=stats(arr);
-    if(s.total===0){
-      html+=`<div class="bal-item"><div class="bi-info"><div class="bi-label">${style}</div></div><div class="bi-right"><div class="bi-val" style="color:var(--text3)">No trades</div></div></div>`;
-    } else {
-      html+=`<div class="bal-item">
-        <div class="bi-info">
-          <div class="bi-label">${style}</div>
-          <div class="bi-bar-wrap"><div class="bi-bar" style="width:${s.wr}%;background:${s.wr>=60?'var(--green)':s.wr>=40?'var(--gold)':'var(--red)'}"></div></div>
-        </div>
-        <div class="bi-right">
-          <div class="bi-val">${s.wr}% WR</div>
-          <div class="bi-pct ${s.totalPnl>=0?'pct-pos':'pct-neg'}">${s.totalPnl>=0?'+':''}$${s.totalPnl.toFixed(4)}</div>
-        </div>
-      </div>`;
-    }
+  const strats=[
+    {name:'CRT',icon:'🐢',key:'crt_journal_entries',color:'#22d47a',tab:-9},
+    {name:'Midnight Range Breakout',icon:'🌙',key:'midnight_journal_entries',color:'#a78bfa',tab:-10},
+    {name:'Morning Range Breakout',icon:'🌅',key:'morning_journal_entries',color:'#f5a623',tab:-11},
+    {name:'MS Fib 0.618 + FVG',icon:'📐',key:'msfib_journal_entries',color:'#4f8ef7',tab:-12},
+    {name:'Asia Session FVG',icon:'🌏',key:'asia_fvg_journal_entries',color:'#ff7ab6',tab:-13}
+  ];
+  const isWin=e=>e.result==='TP1 Hit'||e.result==='TP2 Hit';
+  const isLoss=e=>e.result==='SL Hit';
+  const data=strats.map(st=>{
+    let arr=[]; try{ arr=JSON.parse(localStorage.getItem(st.key))||[]; }catch(e){ arr=[]; }
+    const trades=arr.filter(e=>e.result&&e.result!=='No Trade');
+    const wins=trades.filter(isWin).length, losses=trades.filter(isLoss).length;
+    const be=trades.filter(e=>e.result==='Breakeven').length;
+    const decided=wins+losses;
+    return {...st,setups:arr.length,trades:trades.length,wins,losses,be,
+      wr:decided?Math.round(wins/decided*100):null};
   });
-  html+=`</div></div>`;
-  document.getElementById('mainContent').innerHTML=html;
+  const tot=data.reduce((a,d)=>({setups:a.setups+d.setups,trades:a.trades+d.trades,
+    wins:a.wins+d.wins,losses:a.losses+d.losses}),{setups:0,trades:0,wins:0,losses:0});
+  const totWr=(tot.wins+tot.losses)?Math.round(tot.wins/(tot.wins+tot.losses)*100):null;
+
+  const css='<style>'
+    +'.ov2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0;}'
+    +'.ov2-card{position:relative;background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid var(--border2);border-radius:14px;padding:16px;overflow:hidden;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;}'
+    +'.ov2-card:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 10px 28px rgba(0,0,0,.45);}'
+    +'.ov2-card:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--c),transparent);}'
+    +'.ov2-name{font-size:14px;font-weight:700;color:var(--text);line-height:1.35;}'
+    +'.ov2-wr{font-size:34px;font-weight:800;font-family:var(--mono);color:var(--c);line-height:1.1;margin:8px 0 0;}'
+    +'.ov2-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);}'
+    +'.ov2-bar{height:8px;border-radius:99px;background:var(--s3);overflow:hidden;margin:10px 0 4px;}'
+    +'.ov2-bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),var(--gold2));transition:width .5s ease;}'
+    +'.ov2-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px;text-align:center;}'
+    +'.ov2-num{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;padding:7px 2px;}'
+    +'.ov2-num b{display:block;font-size:15px;font-family:var(--mono);color:var(--text);}'
+    +'.ov2-num span{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);}'
+    +'@media(max-width:560px){.ov2-grid{grid-template-columns:1fr;}}'
+    +'</style>';
+
+  const cards=data.map(d=>'<div class="ov2-card" style="--c:'+d.color+'" onclick="goTo('+d.tab+')" title="Journal kholo">'
+    +'<div class="ov2-name">'+d.icon+' '+E(d.name)+'</div>'
+    +'<div class="ov2-wr">'+(d.wr==null?'—':d.wr+'%')+'</div><div class="ov2-lbl">Win Rate</div>'
+    +'<div class="ov2-bar"><div style="width:'+(d.wr||0)+'%"></div></div>'
+    +'<div class="ov2-nums">'
+    +'<div class="ov2-num"><b>'+d.setups+'</b><span>Setups</span></div>'
+    +'<div class="ov2-num"><b>'+d.trades+'</b><span>Trades</span></div>'
+    +'<div class="ov2-num"><b style="color:var(--green)">'+d.wins+'</b><span>Wins</span></div>'
+    +'<div class="ov2-num"><b style="color:var(--red)">'+d.losses+'</b><span>Losses</span></div>'
+    +'</div></div>').join('');
+
+  document.getElementById('mainContent').innerHTML=css
+    +'<div class="section-title">📋 Overview — Sab Strategies</div>'
+    +'<div class="stats-row fade-in">'
+    +'<div class="scard gold"><div class="sc-lbl">Total Setups</div><div class="sc-val gold">'+tot.setups+'</div></div>'
+    +'<div class="scard purple"><div class="sc-lbl">Total Trades</div><div class="sc-val purple">'+tot.trades+'</div></div>'
+    +'<div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">'+tot.wins+'</div></div>'
+    +'<div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">'+tot.losses+'</div></div>'
+    +'<div class="scard blue"><div class="sc-lbl">Overall Win Rate</div><div class="sc-val blue">'+(totWr==null?'—':totWr+'%')+'</div></div>'
+    +'</div>'
+    +'<div class="ov2-grid">'+cards+'</div>'
+    +'<p class="muted">Har card par click karo to us strategy ka journal khul jayega. Numbers har strategy ke apne journal se auto aate hain. Win rate sirf win/loss par hai, breakeven aur no-trade shamil nahi.</p>';
 }
 
 // ── PHASE PLAN ────────────────────────────────────────────
