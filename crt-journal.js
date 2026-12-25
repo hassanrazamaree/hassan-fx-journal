@@ -76,6 +76,7 @@ const CRT_PURGE=[
   '12 PM (Summer)','3 PM (Summer)','6 PM (Summer)','7 PM (Summer)','5 AM (Summer)','6 AM (Summer)'
 ];
 const CRT_SESSIONS=['London','New York','Asia'];
+const CRT_PAIRS=['XAUUSD','EURUSD','GBPUSD'];
 const CRT_KEYLEVELS=['OB','FVG','Old High','Old Low','None'];
 const CRT_RESULTS=['TP2 Hit','TP1 Hit','Breakeven','SL Hit','No Trade'];
 
@@ -139,6 +140,7 @@ function renderCRT(){
   html+='<div class="add-section"><div class="section-title">Naya CRT Setup Likho</div>'
     +'<div class="form-grid">'
     +'<div class="fg"><label>Date</label><input type="date" id="crt-date" value="'+today+'"></div>'
+    +'<div class="fg"><label>Pair</label><select id="crt-pair">'+CRT_PAIRS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Purge Hour (PKT)</label><select id="crt-purge">'+CRT_PURGE.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Session</label><select id="crt-session">'+CRT_SESSIONS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Direction</label><select id="crt-dir"><option>Buy</option><option>Sell</option></select></div>'
@@ -169,16 +171,16 @@ function renderCRT(){
   html+='<div class="trades-wrap"><div class="tw-header"><span class="tw-title">CRT Setups</span>'
       +'<span style="display:flex;align-items:center;gap:8px;"><span class="tw-badge">'+arr.length+' entries</span>'
       +'<button class="btn btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="crtExport()">⬇ Excel Export</button></span></div><div class="tbl-wrap"><table>'
-      +'<thead><tr><th>Date</th><th>Purge</th><th>Session</th><th>Dir</th><th>Key Level</th>'
+      +'<thead><tr><th>Date</th><th>Pair</th><th>Purge</th><th>Session</th><th>Dir</th><th>Key Level</th>'
       +'<th>Checklist</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>📷</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
-    html+='<tr class="empty-row"><td colspan="14">Abhi koi CRT setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+    html+='<tr class="empty-row"><td colspan="15">Abhi koi CRT setup nahi likha. Pehla setup upar se save karo.</td></tr>';
   } else {
     for(const e of arr){
       const checks=[['Key',e.keyLevelTha],['Strong',e.strong],['TBS',e.tbs],['A+',e.aPlus],['M#1',e.model1],['Entry',e.entryTaken]]
         .map(c=>'<span class="badge '+(c[1]?'bw':'bl')+'" style="margin:1px;">'+(c[1]?'✓':'✕')+' '+c[0]+'</span>').join('');
       const rb=e.result==='TP1 Hit'||e.result==='TP2 Hit'?'bw':e.result==='SL Hit'?'bl':e.result==='Breakeven'?'bb':'bo';
-      html+='<tr><td>'+crtEsc(e.date)+'</td><td>'+crtEsc(e.purge)+'</td><td>'+crtEsc(e.session)+'</td>'
+      html+='<tr><td>'+crtEsc(e.date)+'</td><td><span class="badge bo">'+crtEsc(e.pair||'XAUUSD')+'</span></td><td>'+crtEsc(e.purge)+'</td><td>'+crtEsc(e.session)+'</td>'
         +'<td><span class="badge '+(e.dir==='Buy'?'bw':'bl')+'">'+crtEsc(e.dir)+'</span></td>'
         +'<td>'+crtEsc(e.keyLevel)+'</td><td style="white-space:normal;min-width:150px;">'+checks+'</td>'
         +'<td class="entry-cell">'+crtEsc(e.entry||'—')+'</td><td class="entry-cell">'+crtEsc(e.sl||'—')+'</td>'
@@ -199,7 +201,7 @@ function crtAdd(){
   const c=id=>document.getElementById(id).checked;
   const entry={
     id:Date.now(),
-    date:v('crt-date'), purge:v('crt-purge'), session:v('crt-session'), dir:v('crt-dir'),
+    date:v('crt-date'), pair:v('crt-pair'), purge:v('crt-purge'), session:v('crt-session'), dir:v('crt-dir'),
     keyLevel:v('crt-keylevel'), result:v('crt-result'),
     keyLevelTha:c('crt-c-key'), strong:c('crt-c-strong'), tbs:c('crt-c-tbs'),
     aPlus:c('crt-c-aplus'), model1:c('crt-c-model'), entryTaken:c('crt-c-entry'),
@@ -225,7 +227,7 @@ function crtExport(){
   if(!arr.length){ if(typeof toast==='function') toast('Export ke liye pehle koi CRT setup save karo.'); return; }
   const yn=v=>v?'Yes':'No';
   const rows=arr.map(e=>({
-    'Date':e.date||'', 'Purge Hour':e.purge||'', 'Session':e.session||'',
+    'Date':e.date||'', 'Pair':e.pair||'XAUUSD', 'Purge Hour':e.purge||'', 'Session':e.session||'',
     'Direction':e.dir||'', 'Key Level':e.keyLevel||'',
     'Key Level Tha':yn(e.keyLevelTha), 'Candle Strong':yn(e.strong),
     'TBS Hua':yn(e.tbs), 'A+ TBS':yn(e.aPlus), 'Model #1 Bana':yn(e.model1),

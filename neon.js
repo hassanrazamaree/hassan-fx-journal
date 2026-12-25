@@ -194,6 +194,22 @@ function sessionHtml(all){
  return '<div class="nx-panel"><h3>🕘 Session Performance</h3>'+rows
   +'<p class="muted" style="font-size:11.5px">Kis session me sab se zyada jeette ho — entries ke session se auto.</p></div>';
 }
+/* ===== Pair performance (XAUUSD / EURUSD / GBPUSD) ===== */
+function pairHtml(all){
+ var names=['XAUUSD','EURUSD','GBPUSD'];
+ all.forEach(function(e){var p=e.pair||'XAUUSD';if(names.indexOf(p)<0)names.push(p);});
+ var rows=names.map(function(n){
+  var arr=all.filter(function(e){return (e.pair||'XAUUSD')===n;}),st=statOf(arr);
+  var icon=n==='XAUUSD'?'🥇':n==='EURUSD'?'🇪🇺':n==='GBPUSD'?'🇬🇧':'💱';
+  return '<div class="nx-sess-row"><span>'+icon+' <b>'+esc(n)+'</b><br><small>'+st.setups+' setups · '+st.trades+' trades</small></span>'
+   +'<span class="nx-sess-num" style="color:var(--green)">'+st.wins+'<small>Wins</small></span>'
+   +'<span class="nx-sess-num" style="color:var(--red)">'+st.losses+'<small>Losses</small></span>'
+   +'<span class="nx-sess-wr">'+(st.wr==null?'—':st.wr+'%')+'<small>Win Rate</small></span></div>'
+   +'<div class="nx-bar" style="margin:2px 0 10px"><div style="width:'+(st.wr||0)+'%"></div></div>';
+ }).join('');
+ return '<div class="nx-panel"><h3>💱 Pair Performance</h3>'+rows
+  +'<p class="muted" style="font-size:11.5px">Edge gold me hai ya EURUSD/GBPUSD me — har entry ke pair se auto. Purani entries (bina pair) XAUUSD gini jati hain.</p></div>';
+}
 /* ===== Calendar heatmap ===== */
 var calOffset=0,calSel='';
 window.nxCalMove=function(d){calOffset+=d;calSel='';if(window.renderPage)renderPage();};
@@ -225,7 +241,7 @@ function calendarHtml(all){
    +(sel.length?sel.map(function(e){
       var col=isWin(e)?'#22e58a':isLoss(e)?'#ff4d6d':'#9fb0cc';
       return '<div class="nx-cal-sel-row"><span style="color:'+e._strat.color+'">'+e._strat.icon+' '+esc(e._strat.short)+'</span>'
-       +'<span>'+esc(e.dir||e.direction||'')+' '+esc(e.session||'')+'</span>'
+       +'<span>'+esc(e.pair||'XAUUSD')+' '+esc(e.dir||e.direction||'')+' '+esc(e.session||'')+'</span>'
        +(e.shot?'<img class="nx-thumb" alt="Screenshot" src="'+e.shot+'" onclick="nxLightboxEntry(\''+e._strat.key+'\','+e.id+')">':'')
        +'<b style="color:'+col+'">'+esc(e.result||'—')+'</b></div>';
      }).join(''):'<div class="muted" style="font-size:12px;margin-top:6px">Is din koi setup journal me nahi.</div>')
@@ -290,7 +306,7 @@ function overviewHtml(){
  var recentHtml=recent.length?recent.map(function(e){
   var col=isWin(e)?'#22e58a':isLoss(e)?'#ff4d6d':'#9fb0cc';
   return '<div class="r nx-searchable"><span style="width:9px;height:9px;border-radius:50%;background:'+e._strat.color+';box-shadow:0 0 8px '+e._strat.color+'"></span>'
-   +'<span><b>'+esc(e._strat.short)+'</b><br><small>'+esc(e.date||'')+' · '+esc(e.dir||e.direction||'')+' '+esc(e.session||'')+'</small></span>'
+   +'<span><b>'+esc(e._strat.short)+'</b><br><small>'+esc(e.date||'')+' · '+esc(e.pair||'XAUUSD')+' · '+esc(e.dir||e.direction||'')+' '+esc(e.session||'')+'</small></span>'
    +(e.shot?'<img class="nx-thumb" alt="Screenshot" src="'+e.shot+'" onclick="event.stopPropagation();nxLightboxEntry(\''+e._strat.key+'\','+e.id+')">':'')
    +'<span class="nx-res" style="color:'+col+';border:1px solid '+col+'55;background:'+col+'18">'+esc(e.result||'—')+'</span></div>';
  }).join(''):'<div class="nx-empty">Abhi koi entry nahi hai.<br>4 January se jo setup bane, yahan nazar aayega.</div>';
@@ -314,6 +330,7 @@ function overviewHtml(){
   +'<div class="nx-panel"><h3>🍩 Setup Distribution</h3>'+donut(data,tot.setups)+'</div>'
   +'<div class="nx-panel"><h3>🕘 Recent Trades</h3><div class="nx-recent">'+recentHtml+'</div></div></div>'
   +'<div class="nx-bottom" style="grid-template-columns:1fr 1.4fr">'+sessionHtml(all)+calendarHtml(all)+'</div>'
+  +'<div class="nx-bottom" style="grid-template-columns:1fr">'+pairHtml(all)+'</div>'
   +'<div class="section-title">🏆 Best Performer — Period Comparison</div>'
   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:18px">'+periodCards+'</div>'
   +'<p class="muted">👑 Crown har period me sab se zyada wins wali strategy ko milta hai; barabar hon to zyada win rate, phir bhi barabar to dono. Sab numbers journal entries se auto aate hain.</p>';
@@ -363,7 +380,7 @@ window.nxBackupExcel=function(){
  if(!window.XLSX){if(window.toast)toast('Excel library load nahi hui','error');return;}
  var wb=XLSX.utils.book_new();
  STRATS.forEach(function(s){
-  var rows=entries(s).map(function(e){var r={};for(var k in e)r[k]=k==='shot'?(e.shot?'Yes':'No'):Array.isArray(e[k])?e[k].map(function(v){return v?'Yes':'No';}).join(', '):e[k];return r;});
+  var rows=entries(s).map(function(e){var r={pair:e.pair||'XAUUSD'};for(var k in e)r[k]=k==='shot'?(e.shot?'Yes':'No'):Array.isArray(e[k])?e[k].map(function(v){return v?'Yes':'No';}).join(', '):e[k];return r;});
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{note:'No entries yet'}]),s.short.slice(0,31));
  });
  XLSX.writeFile(wb,'HassanFX-All-Strategies-'+pktToday().toISOString().slice(0,10)+'.xlsx');

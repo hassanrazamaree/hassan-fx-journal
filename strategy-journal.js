@@ -66,6 +66,7 @@ const STRAT_CONFIG={
   }
 };
 const STRAT_SESSIONS=['London','New York','Asia'];
+const STRAT_PAIRS=['XAUUSD','EURUSD','GBPUSD'];
 const STRAT_RESULTS=['TP2 Hit','TP1 Hit','Breakeven','SL Hit','No Trade'];
 
 function stratLoad(key){ try{ return JSON.parse(localStorage.getItem(STRAT_CONFIG[key].storageKey))||[]; }catch(e){ return []; } }
@@ -118,6 +119,7 @@ function renderStrategy(key){
   html+='<div class="add-section"><div class="section-title">Naya Setup Likho — '+cfg.name+'</div>'
     +'<div class="form-grid">'
     +'<div class="fg"><label>Date</label><input type="date" id="'+p+'date" value="'+today+'"></div>'
+    +'<div class="fg"><label>Pair</label><select id="'+p+'pair">'+STRAT_PAIRS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Session</label><select id="'+p+'session">'+STRAT_SESSIONS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Direction</label><select id="'+p+'dir"><option>Buy</option><option>Sell</option></select></div>'
     +'<div class="fg"><label>Result</label><select id="'+p+'result">'+STRAT_RESULTS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
@@ -141,17 +143,17 @@ function renderStrategy(key){
   html+='<div class="trades-wrap"><div class="tw-header"><span class="tw-title">'+cfg.name+' Setups</span>'
       +'<span style="display:flex;align-items:center;gap:8px;"><span class="tw-badge">'+arr.length+' entries</span>'
       +'<button class="btn btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="stratExport(\''+key+'\')">⬇ Excel Export</button></span></div><div class="tbl-wrap"><table>'
-      +'<thead><tr><th>Date</th><th>Session</th><th>Dir</th>'
+      +'<thead><tr><th>Date</th><th>Pair</th><th>Session</th><th>Dir</th>'
       +(cfg.models?'<th>Model</th>':'')
       +(cfg.checklist?'<th>Checklist</th>':'')
       +'<th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>📷</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
-    html+='<tr class="empty-row"><td colspan="'+(11+(cfg.checklist?1:0)+(cfg.models?1:0))+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+    html+='<tr class="empty-row"><td colspan="'+(12+(cfg.checklist?1:0)+(cfg.models?1:0))+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
   } else {
     for(const e of arr){
       const rb=e.result==='TP1 Hit'||e.result==='TP2 Hit'?'bw':e.result==='SL Hit'?'bl':e.result==='Breakeven'?'bb':'bo';
       const checks=cfg.checklist?cfg.checklist.map((c,i)=>'<span class="badge '+((e.checks&&e.checks[i])?'bw':'bl')+'" style="margin:1px;">'+((e.checks&&e.checks[i])?'✓':'✕')+' '+c+'</span>').join(''):'';
-      html+='<tr><td>'+stratEsc(e.date)+'</td><td>'+stratEsc(e.session)+'</td>'
+      html+='<tr><td>'+stratEsc(e.date)+'</td><td><span class="badge bo">'+stratEsc(e.pair||'XAUUSD')+'</span></td><td>'+stratEsc(e.session)+'</td>'
         +'<td><span class="badge '+(e.dir==='Buy'?'bw':'bl')+'">'+stratEsc(e.dir)+'</span></td>'
         +(cfg.models?'<td>'+stratEsc(e.model||'—')+'</td>':'')
         +(cfg.checklist?'<td style="white-space:normal;min-width:180px;">'+checks+'</td>':'')
@@ -175,7 +177,7 @@ function stratAdd(key){
   const entry={
     id:Date.now(),
     checks:cfg.checklist?cfg.checklist.map((c,i)=>document.getElementById(p+'c-'+i).checked):undefined,
-    date:v('date'), session:v('session'), dir:v('dir'), result:v('result'),
+    date:v('date'), pair:v('pair'), session:v('session'), dir:v('dir'), result:v('result'),
     model:cfg.models?v('model'):undefined,
     entry:v('entry'), sl:v('sl'), tp1:v('tp1'), tp2:v('tp2'),
     notes:v('notes'),
@@ -199,7 +201,7 @@ function stratExport(key){
   const arr=stratLoad(key).slice().sort((a,b)=>a.id-b.id);
   if(!arr.length){ if(typeof toast==='function') toast('Export ke liye pehle koi setup save karo.'); return; }
   const rows=arr.map(e=>{
-    const r={'Date':e.date||'', 'Session':e.session||'', 'Direction':e.dir||''};
+    const r={'Date':e.date||'', 'Pair':e.pair||'XAUUSD', 'Session':e.session||'', 'Direction':e.dir||''};
     if(cfg.models) r['Entry Model']=e.model||'';
     if(cfg.checklist) cfg.checklist.forEach((c,i)=>{ r[c]=(e.checks&&e.checks[i])?'Yes':'No'; });
     r['Entry']=e.entry||''; r['SL']=e.sl||''; r['TP1']=e.tp1||''; r['TP2']=e.tp2||'';
