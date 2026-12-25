@@ -37,7 +37,18 @@ const STRAT_CONFIG={
   },
   msfib:{
     name:'MS Fib 0.618 + FVG', icon:'📐',
-    storageKey:'msfib_journal_entries'
+    storageKey:'msfib_journal_entries',
+    rules:[
+      '🎯 <strong style="color:var(--text)">Core:</strong> Healthy Market Structure move + Fibonacci Golden Zone (0.5–0.618) + unfilled FVG confluence.',
+      '📈 <strong style="color:var(--text)">Healthy move:</strong> Market structure ke direction me healthy impulse move pehchano — strong momentum, decisive candles, choppy na ho. Move ka High aur Low mark karo.',
+      '📐 <strong style="color:var(--text)">Fib draw:</strong> BUY me Low se High, SELL me High se Low.',
+      '🟨 <strong style="color:var(--text)">Golden Zone:</strong> 0.50 se 0.618. Price ke is zone me retrace ka wait karo.',
+      '🧲 <strong style="color:var(--text)">FVG confluence:</strong> Impulse move ke andar ka unfilled FVG pehchano. FVG Golden Zone ke andar/overlap ho to confluence hai, setup mazboot hota hai.',
+      '🔀 <strong style="color:var(--text)">Direction:</strong> BUY = bullish move ka remaining bullish FVG + Golden Zone. SELL = bearish move ka bearish FVG + Golden Zone.',
+      '❓ <strong style="color:var(--text)">Abhi tay nahi:</strong> structure/FVG timeframe, entry touch par ya confirmation ke baad, SL/TP rules.',
+      '⚠️ <strong style="color:var(--text)">Note:</strong> Sirf overlap se high probability sabit nahi hoti — 100-trade testing se validate hoga.'
+    ],
+    checklist:['Healthy move pehchana','Fib draw kiya','Golden Zone mark','Unfilled FVG hai','FVG zone me overlap','Price zone me aaya','Entry li']
   }
 };
 const STRAT_SESSIONS=['London','New York','Asia'];
