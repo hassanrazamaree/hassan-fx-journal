@@ -642,7 +642,8 @@ function renderTabs(){
   crt.onclick=()=>goTo(-9);
   nav.appendChild(crt);
 
-  // Month tabs based on activePhase
+  // Month tabs based on activePhase (CRT tab par months nahi dikhane)
+  if(cur===-9)return;
   const months=getActivePhasemonths();
   months.forEach((m,i)=>{
     const num=activePhase===0?-(i+1):activePhase*100+i+1;
