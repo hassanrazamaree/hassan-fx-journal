@@ -405,6 +405,9 @@ window.nxToggleCompact=function(){
  try{localStorage.setItem('hassanfx_compact_nav',on?'1':'0');}catch(e){}
  nxApplyCompact(on);
 };
+window.nxToggleDrawer=function(){document.body.classList.toggle('nx-drawer-open');};
+window.nxCloseDrawer=function(){document.body.classList.remove('nx-drawer-open');};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')nxCloseDrawer();});
 function buildShell(){
  if(document.querySelector('.nx-side'))return;
  var side=document.createElement('aside');side.className='nx-side';
@@ -414,6 +417,12 @@ function buildShell(){
    }).join('')+'</nav>'
   +'<div class="nx-clock"><b id="nxClock">--:--</b><span id="nxDate">Pakistan Time</span></div>';
  document.body.appendChild(side);
+ var mtop=document.createElement('div');mtop.className='nx-mob-top';
+ mtop.innerHTML='<button class="nx-burger" aria-label="Navigation kholo" onclick="nxToggleDrawer()">\u2630</button><div class="nx-mob-logo">Hassan<b>FX</b><small>Trading Journal</small></div>';
+ document.body.appendChild(mtop);
+ var ov=document.createElement('div');ov.className='nx-drawer-overlay';ov.onclick=function(){nxCloseDrawer();};
+ document.body.appendChild(ov);
+ side.querySelectorAll('.nx-nav button').forEach(function(b){b.addEventListener('click',function(){nxCloseDrawer();});});
  try{nxApplyCompact(localStorage.getItem('hassanfx_compact_nav')==='1');}catch(e){}
  function tick(){
   var now=pktToday(),h=now.getUTCHours(),m=String(now.getUTCMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';

@@ -405,3 +405,91 @@ body.nx-compact main{padding-top:20px;}
 .nx-cal-sel-row{display:flex;gap:12px;align-items:center;padding:7px 2px;border-bottom:1px solid rgba(255,255,255,.05);}
 .nx-cal-sel-row b{margin-left:auto;}
 @media(max-width:820px){.nx-cal-day{min-height:38px;padding:4px 5px;}.nx-sess-row{grid-template-columns:1.2fr .6fr .6fr .8fr;}}
+
+/* ===== Mobile friendly: left drawer navigation + sahi fit (desktop jaisa design) ===== */
+.nx-mob-top,.nx-drawer-overlay{display:none;}
+@media(max-width:820px){
+  html,body{overflow-x:hidden;max-width:100%;}
+  img,svg,canvas{max-width:100%;}
+  /* Upar patli bar: hamburger + logo */
+  .nx-mob-top{display:flex;align-items:center;gap:12px;position:fixed;top:0;left:0;right:0;z-index:320;height:56px;padding:0 14px;background:rgba(7,11,24,.94);border-bottom:1px solid var(--border2);backdrop-filter:blur(14px);}
+  .nx-burger{width:42px;height:42px;flex-shrink:0;border-radius:11px;border:1px solid rgba(245,179,1,.55);background:rgba(245,179,1,.12);color:var(--gold2);font-size:20px;font-weight:800;cursor:pointer;line-height:1;}
+  .nx-mob-logo{font-size:19px;font-weight:900;color:#fff;letter-spacing:-.4px;}
+  .nx-mob-logo b{color:var(--gold);text-shadow:0 0 14px rgba(245,179,1,.6);}
+  .nx-mob-logo small{display:block;font-size:9px;letter-spacing:2px;text-transform:uppercase;color:var(--text3);font-weight:600;}
+  /* Sidebar = left drawer, button se khule band ho */
+  .nx-side,body.nx-compact .nx-side{position:fixed;inset:0 auto 0 0;width:min(272px,84vw);height:100dvh;z-index:340;flex-direction:column;align-items:stretch;padding:20px 14px calc(16px + env(safe-area-inset-bottom));overflow-y:auto;overflow-x:hidden;transform:translateX(-105%);transition:transform .26s ease;box-shadow:24px 0 60px rgba(0,0,0,.55);}
+  body.nx-drawer-open .nx-side{transform:translateX(0);}
+  body.nx-drawer-open{overflow:hidden;}
+  .nx-drawer-overlay{display:block;position:fixed;inset:0;z-index:330;background:rgba(2,5,14,.66);opacity:0;pointer-events:none;transition:opacity .26s;}
+  body.nx-drawer-open .nx-drawer-overlay{opacity:1;pointer-events:auto;}
+  .nx-compact-btn{display:none;}
+  .nx-logo{font-size:22px;}
+  .nx-logo-sub{display:block;}
+  body.nx-compact .nx-logo-wrap{display:block;}
+  body.nx-compact .nx-nav-label{display:inline;}
+  body.nx-compact .nx-nav .dot{display:block;}
+  .nx-nav{flex-direction:column;overflow:visible;gap:6px;margin-top:6px;}
+  .nx-nav button,body.nx-compact .nx-nav button{width:100%;justify-content:flex-start;padding:14px;font-size:15px;border-radius:12px;min-height:50px;}
+  .nx-clock{display:block;margin-top:auto;}
+  /* Content drawer ke neeche nahi, top bar ke neeche se */
+  main,body.nx-compact main{margin-left:0;padding:70px 12px calc(30px + env(safe-area-inset-bottom));max-width:100%;}
+  /* Cards */
+  .nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .nx-kpi:last-child{grid-column:span 2;}
+  .nx-grid,.nx-grid-5,.nx-bottom,.dx-bottom{grid-template-columns:1fr!important;gap:10px;}
+  .nx-hero{padding:18px 16px;}
+  .nx-hero h1{font-size:21px;line-height:1.25;}
+  .nx-chips{display:grid;grid-template-columns:1fr 1fr;gap:10px;}
+  .nx-chip{padding:10px 12px;}
+  .nx-card .nm{min-height:0;}
+  .nx-open-btn{min-height:48px;font-size:14px;}
+  .nx-recent .r{flex-wrap:wrap;}
+  .nx-backbar{flex-wrap:wrap;}
+  .nx-backbar .btn{min-height:46px;}
+  /* Form: ek column, bare fields, iOS zoom na ho is liye 16px */
+  .form-grid{grid-template-columns:1fr!important;gap:12px!important;}
+  .fg input,.fg select,.fg textarea,.filters select,.week-controls input{font-size:16px!important;padding:12px!important;min-height:50px;width:100%;box-sizing:border-box;}
+  .fg label{font-size:12px;}
+  .check-grid{grid-template-columns:1fr!important;}
+  .check-chip{min-height:50px;padding:12px!important;font-size:14px!important;}
+  .check-chip input{width:20px;height:20px;flex-shrink:0;}
+  .btn{min-height:50px;padding:12px 20px;font-size:15px;}
+  .form-actions .btn-gold{flex:1;}
+  .nx-shot-box{padding:18px 12px;font-size:14px;}
+  #nx-shot-file{width:100%;font-size:15px;padding:10px 0;}
+  .filters select{width:auto;flex:1;min-width:130px;}
+  /* Tables: page side par na bhage, table apne andar scroll ho */
+  .trades-wrap{padding:12px!important;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tbl-wrap{overflow-x:auto;-webkit-overflow-scrolling:touch;max-width:100%;}
+  .trades-wrap table,.tbl-wrap table{min-width:620px;}
+  th,td{padding:9px 10px!important;}
+  .edit-btn,.del-btn{padding:9px 12px;font-size:16px;}
+  .tw-header{gap:10px;}
+  /* Discipline + calendar + session */
+  .dx-top,.dx-foot{grid-template-columns:1fr!important;}
+  .dx-mini-row,.dx-strat-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;}
+  .dx-strat-nm{min-height:0;overflow-wrap:anywhere;}
+  .dx-toggle button{min-height:44px;padding:9px 20px;}
+  .dx-banner{flex-wrap:wrap;padding:16px;}
+  .dx-motivate{flex-wrap:wrap;}
+  .dx-motivate-arrow{display:none;}
+  .nx-cal-grid{gap:4px;}
+  .nx-cal-day{min-height:44px;padding:4px 3px;border-radius:8px;}
+  .nx-cal-day b{font-size:11.5px;}
+  .nx-cal-day small{font-size:9px;}
+  .nx-cal-btn{min-height:44px;min-width:48px;}
+  .nx-sess-row{grid-template-columns:1.15fr .55fr .55fr .75fr;font-size:12px;gap:6px;}
+  .nx-sess-num,.nx-sess-wr{font-size:14px;}
+  .stats-row{grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:10px;}
+  .nx-lightbox{padding:12px;}
+  .toast{left:12px;right:12px;max-width:none;}
+}
+@media(max-width:420px){
+  .nx-kpi{min-height:118px;padding:12px;}
+  .nx-kpi .v{font-size:24px;}
+  .nx-kpi .l{font-size:12px;}
+  .nx-hero p{font-size:12.5px;}
+  .dx-mini{padding:10px;}
+  .dx-mini b{font-size:14px;}
+}
