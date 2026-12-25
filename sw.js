@@ -1,5 +1,5 @@
-const CACHE_NAME='hassan-fx-web-20261225-5';
-const ASSETS=['./index.html','./manifest.json','./icon-192.png','./icon-512.png','./journal-core.js','./starter-data.js?v=20261224-4','./local-store.js?v=4','./journal-ui.js?v=20261224-4','./forward-core.js','./forward-ui.js?v=5','./crt-journal.js?v=6','./strategy-journal.js?v=7','./xlsx.full.min.js','./honda.jpg'];
+const CACHE_NAME='hassan-fx-web-20261225-6';
+const ASSETS=['./index.html','./manifest.json','./icon-192.png','./icon-512.png','./journal-core.js','./starter-data.js?v=20261224-4','./local-store.js?v=4','./journal-ui.js?v=20261224-4','./forward-core.js','./forward-ui.js?v=5','./crt-journal.js?v=6','./strategy-journal.js?v=7','./discipline-test.js?v=1','./xlsx.full.min.js','./honda.jpg'];
 self.addEventListener('install',event=>event.waitUntil(caches.open(CACHE_NAME).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting())));
 self.addEventListener('activate',event=>event.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('hassan-fx-')&&k!==CACHE_NAME).map(k=>caches.delete(k)))).then(()=>self.clients.claim())));
 self.addEventListener('fetch',event=>{

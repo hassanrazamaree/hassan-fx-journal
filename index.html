@@ -20,6 +20,7 @@
 <script src="forward-ui.js?v=5"></script>
 <script src="crt-journal.js?v=6"></script>
 <script src="strategy-journal.js?v=7"></script>
+<script src="discipline-test.js?v=1"></script>
 <style>
 :root {
   --bg:#080d18;--s1:#0e1523;--s2:#141d2e;--s3:#1a2440;
@@ -510,7 +511,7 @@ let timeRangeFilter='All'; // Demo table only — calendar-based date filter
 
 // ── STATE ─────────────────────────────────────────────────
 // activePhase: 0=demo, 1-4=phase num
-// cur: -12=MS Fib journal, -11=Morning Range journal, -10=Midnight Range journal, -9=CRT journal, -8=forward tests, -7=local Excel, -6=weekly review, -2=phase plan, -1=overview, 0..N=month index
+// cur: -12=MS Fib journal, -11=Morning Range journal, -10=Midnight Range journal, -9=CRT journal, -8=forward tests, -7=local Excel, -6=discipline test, -2=phase plan, -1=overview, 0..N=month index
 let allTrades = [];
 let activePhase = 0; // 0 = demo
 let cur = -1; // default: Overview (strategies summary)
@@ -611,7 +612,7 @@ function updateTopbar(){
   document.getElementById('topbar-phase-label').textContent=phLabel;
   // Strategy tabs (CRT/Midnight/Morning/MS Fib) par global count nahi dikhana —
   // wahan sirf usi strategy ke apne stats dikhte hain.
-  const stratTab=(cur===-1||cur===-9||cur===-10||cur===-11||cur===-12||cur===-13);
+  const stratTab=(cur===-1||cur===-6||cur===-9||cur===-10||cur===-11||cur===-12||cur===-13);
   for(const id of ['ts-balance','ts-wr','ts-trades']){
     const el=document.getElementById(id);
     if(el) el.style.display=stratTab?'none':'';
@@ -641,7 +642,7 @@ function renderTabs(){
   nav.appendChild(ov);
 
 
-  for(const [label,target] of [['Weekly Review',-6],['Local Excel',-7]]){
+  for(const [label,target] of [['🎯 Discipline Test',-6],['Local Excel',-7]]){
     const b=document.createElement('button');b.className='mtab'+(cur===target?' active':'');b.textContent=label;b.onclick=()=>goTo(target);nav.appendChild(b);
   }
   // CRT Journal
@@ -751,7 +752,7 @@ function cancelEdit(){
 function renderPage(){
   updateTopbar();renderTabs();
   if(cur===-7)renderStorage();
-  else if(cur===-6)renderWeekly();
+  else if(cur===-6)renderDiscipline();
   else if(cur===-9)renderCRT();
   else if(cur===-10)renderStrategy('midnight');
   else if(cur===-11)renderStrategy('morning');
