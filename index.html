@@ -18,7 +18,7 @@
 <script src="local-store.js?v=20261224-4"></script>
 <script src="journal-ui.js?v=20261224-4"></script>
 <script src="forward-ui.js"></script>
-<script src="crt-journal.js?v=3"></script>
+<script src="crt-journal.js?v=4"></script>
 <style>
 :root {
   --bg:#080d18;--s1:#0e1523;--s2:#141d2e;--s3:#1a2440;
@@ -642,25 +642,7 @@ function renderTabs(){
   crt.onclick=()=>goTo(-9);
   nav.appendChild(crt);
 
-  // Month tabs based on activePhase (CRT tab par months nahi dikhane)
-  if(cur===-9)return;
-  const months=getActivePhasemonths();
-  months.forEach((m,i)=>{
-    const num=activePhase===0?-(i+1):activePhase*100+i+1;
-    const arr=tradesForMonthNum(num);
-    const hasTrades=arr.length>0;
-    const btn=document.createElement('button');
-    let doneClass='';
-    if(!m.isDemo && hasTrades){
-      const bal=realBalance(activePhase-1,i);
-      if(bal>=m.t) doneClass=' goal-done';
-    }
-    const isDemo=m.isDemo;
-    btn.className='mtab'+(isDemo?' demo-tab':'')+(cur===i?' active':'')+(hasTrades?' has-data':'')+doneClass;
-    btn.textContent=m.l;
-    btn.onclick=()=>goTo(i);
-    nav.appendChild(btn);
-  });
+  // Months bar hata diya gaya hai — journal date se chalta hai, month buttons nahi chahiye
 }
 
 // ── SHARED TRADE FORM (Add / Edit) — used by Demo + every Phase ──
