@@ -121,13 +121,17 @@ function overviewHtml(){
  var byDay={};all.forEach(function(e){if(e.date)byDay[e.date]=(byDay[e.date]||0)+1;});
  var days=Object.keys(byDay).sort().slice(-14).map(function(d){return byDay[d];});
  if(days.length<2)days=[0,tot.setups];
+ var closed=tot.wins+tot.losses;
  var kpis=[
-  {l:'Total Setups',v:tot.setups,c:'#a06bff',i:'🎯',s:days},
-  {l:'Total Trades',v:tot.trades,c:'#22e58a',i:'📈',s:data.map(function(d){return d.trades;})},
-  {l:'Wins',v:tot.wins,c:'#f5b301',i:'🏆',s:data.map(function(d){return d.wins;})},
-  {l:'Losses',v:tot.losses,c:'#ff4d6d',i:'📉',s:data.map(function(d){return d.losses;})},
-  {l:'Overall Win Rate',v:totWr==null?'—':totWr+'%',c:'#3d9bff',i:'💎',s:data.map(function(d){return d.wr||0;})}
- ].map(function(k){return '<div class="nx-kpi" style="--c:'+k.c+'"><div class="nx-ico">'+k.i+'</div><div class="v">'+k.v+'</div><div class="l">'+k.l+'</div>'+spark(k.s,k.c)+'</div>';}).join('');
+  {l:'Total Setups',v:tot.setups,c:'#a06bff',i:'🎯',s:days,d:'5 strategies ke sab setups'},
+  {l:'Total Trades',v:tot.trades,c:'#22e58a',i:'📈',s:data.map(function(d){return d.trades;}),d:tot.setups?('setups ka '+Math.round(tot.trades/tot.setups*100)+'% trade liya'):'abhi koi trade nahi'},
+  {l:'Wins',v:tot.wins,c:'#f5b301',i:'🏆',s:data.map(function(d){return d.wins;}),d:closed?('win rate '+totWr+'%'):'abhi koi win nahi'},
+  {l:'Losses',v:tot.losses,c:'#ff4d6d',i:'📉',s:data.map(function(d){return d.losses;}),d:closed?('loss rate '+(100-totWr)+'%'):'abhi koi loss nahi'},
+  {l:'Overall Win Rate',v:totWr==null?'—':totWr+'%',c:'#3d9bff',i:'💎',s:data.map(function(d){return d.wr||0;}),d:tot.wins+' wins · '+tot.losses+' losses'}
+ ].map(function(k){return '<div class="nx-kpi" style="--c:'+k.c+'">'
+  +'<div class="nx-kpi-head"><div class="nx-ico">'+k.i+'</div><div class="l">'+k.l+'</div></div>'
+  +'<div class="v">'+k.v+'</div><div class="d">'+k.d+'</div>'
+  +'<div class="nx-kpi-spark">'+spark(k.s,k.c)+'</div></div>';}).join('');
  var cards=data.map(function(d){
   var won=P.list.filter(function(p){return crowns[p.id].indexOf(d.key)>-1;});
   return '<div class="nx-card nx-searchable" style="--c:'+d.color+'" onclick="goTo('+d.tab+')" title="Journal kholo">'
