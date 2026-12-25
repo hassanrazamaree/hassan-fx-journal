@@ -493,3 +493,134 @@ body.nx-compact main{padding-top:20px;}
   .dx-mini{padding:10px;}
   .dx-mini b{font-size:14px;}
 }
+
+/* ===== Mobile normal scale: zoomed feel khatam, normal mobile website jaisa ===== */
+@media(max-width:820px){
+  html{font-size:15px;}
+  body{font-size:14px;line-height:1.45;}
+  /* Top bar + drawer */
+  .nx-mob-top{height:48px;padding:0 10px;gap:10px;}
+  .nx-burger{width:38px;height:38px;border-radius:10px;font-size:18px;}
+  .nx-mob-logo{font-size:17px;}
+  .nx-mob-logo small{font-size:8px;letter-spacing:1.6px;}
+  .nx-side,body.nx-compact .nx-side{width:min(248px,78vw);padding:16px 12px calc(12px + env(safe-area-inset-bottom));}
+  .nx-logo{font-size:19px;}
+  .nx-logo-sub{margin:1px 0 12px;}
+  .nx-nav{gap:4px;margin-top:4px;}
+  .nx-nav button,body.nx-compact .nx-nav button{min-height:44px;padding:10px 12px;font-size:14px;border-radius:11px;}
+  .nx-clock{padding:9px 11px;font-size:11px;}
+  .nx-clock b{font-size:13px;}
+  /* Content */
+  main,body.nx-compact main{padding:58px 10px calc(24px + env(safe-area-inset-bottom));}
+  .nx-hero{padding:14px;border-radius:14px;margin-bottom:10px;}
+  .nx-hero h1{font-size:19px;margin-bottom:3px;}
+  .nx-hero p{font-size:12.5px;}
+  .nx-chips{gap:8px;margin-top:10px;}
+  .nx-chip{padding:8px 10px;border-radius:11px;}
+  .nx-chip b{font-size:15px;}
+  .nx-chip span{font-size:9px;}
+  /* KPI cards chhote saaf */
+  .nx-kpis{gap:8px;margin-bottom:10px;}
+  .nx-kpi{min-height:0;padding:11px;border-radius:13px;}
+  .nx-kpi-head{min-height:30px;gap:7px;}
+  .nx-kpi-head .nx-ico,.nx-ico{width:30px;height:30px;border-radius:9px;font-size:14px;}
+  .nx-kpi .l{font-size:11.5px;}
+  .nx-kpi .v{font-size:22px;margin:6px 0 1px;}
+  .nx-kpi .d{font-size:10.5px;min-height:0;}
+  .nx-kpi-spark{padding-top:5px;}
+  .nx-kpi-spark svg{height:16px;}
+  /* Strategy / panels */
+  .nx-grid,.nx-grid-5,.nx-bottom,.dx-bottom{gap:8px!important;margin-bottom:10px;}
+  .nx-card,.nx-panel{padding:12px;border-radius:13px;}
+  .nx-card .nm{font-size:13px;}
+  .nx-wr{font-size:21px;margin-top:3px;}
+  .nx-bar{height:5px;margin:6px 0;}
+  .nx-foot{padding-top:7px;margin-top:7px;font-size:9px;}
+  .nx-foot b{font-size:12px;}
+  .nx-prog{margin:7px 0 2px;}
+  .nx-open-btn{min-height:44px;font-size:13px;margin-top:8px;padding:9px 12px;}
+  .nx-panel h3{font-size:13px;margin-bottom:8px;}
+  .nx-recent{gap:6px;}
+  .nx-recent .r{padding:7px 9px;font-size:11.5px;border-radius:10px;gap:8px;}
+  .nx-empty{font-size:12px;padding:12px 4px;}
+  .section-title{margin:12px 0 7px!important;font-size:10.5px!important;}
+  .nx-backbar{font-size:13.5px;margin-bottom:10px;gap:10px;}
+  .nx-backbar .btn{min-height:44px;}
+  /* Journal form / tables */
+  .add-section,.trades-wrap{padding:12px!important;margin-bottom:10px!important;border-radius:13px!important;}
+  .form-grid{gap:9px!important;}
+  .fg{gap:4px;}
+  .fg label{font-size:10.5px;}
+  .fg input,.fg select,.fg textarea,.filters select,.week-controls input{font-size:15px!important;padding:9px 11px!important;min-height:44px;border-radius:10px!important;}
+  .check-grid{gap:8px!important;}
+  .check-chip{min-height:44px;padding:9px 11px!important;font-size:13px!important;border-radius:10px!important;}
+  .check-chip input{width:18px;height:18px;}
+  .btn{min-height:44px;padding:10px 16px;font-size:14px;border-radius:10px;}
+  .nx-shot-box{padding:12px 10px;font-size:12.5px;border-radius:10px;}
+  #nx-shot-file{font-size:13px;padding:6px 0;}
+  table{font-size:11.5px;}
+  th,td{padding:7px 8px!important;}
+  .edit-btn,.del-btn{padding:7px 9px;font-size:14px;}
+  .stats-row{gap:8px!important;margin-bottom:10px!important;}
+  .scard{padding:10px!important;}
+  .sc-val{font-size:17px;}
+  /* Discipline */
+  .dx-banner{padding:14px;gap:10px;border-radius:14px;margin-bottom:10px;}
+  .dx-shield{font-size:30px;}
+  .dx-banner-txt h1{font-size:19px;}
+  .dx-banner-txt p{font-size:12px;}
+  .dx-banner-txt small{font-size:10.5px;}
+  .dx-toggle{padding:3px;}
+  .dx-toggle button{min-height:38px;padding:7px 14px;font-size:12px;}
+  .dx-top{gap:8px;margin-bottom:8px;}
+  .dx-panel{padding:12px;border-radius:13px;}
+  .dx-panel-h{font-size:13px;margin-bottom:8px;}
+  .dx-ring-wrap{width:112px;height:112px;}
+  .dx-ring-txt b{font-size:27px;}
+  .dx-ring-txt b small{font-size:14px;}
+  .dx-ring-txt span{font-size:11.5px;}
+  .dx-followed{padding-top:10px;font-size:12px;}
+  .dx-followed b{font-size:16px;}
+  .dx-target{font-size:12px;margin-top:6px;}
+  .dx-right{gap:8px;}
+  .dx-mini-row,.dx-strat-row{gap:8px!important;}
+  .dx-mini{padding:10px;gap:8px;border-radius:13px;}
+  .dx-mini-ico{width:30px;height:30px;font-size:14px;}
+  .dx-mini span{font-size:10.5px;}
+  .dx-mini b{font-size:14px;}
+  .dx-mini em{font-size:11px;}
+  .dx-strat{padding:10px;border-radius:12px;}
+  .dx-strat-nm{font-size:11.5px;}
+  .dx-strat-pct{font-size:20px;}
+  .dx-strat-sub{font-size:10.5px;}
+  .dx-mistake-body{gap:11px;}
+  .dx-mistake-ico{width:42px;height:42px;font-size:19px;}
+  .dx-mistake-nm{font-size:15px;}
+  .dx-mistake-sub{font-size:12px;}
+  .dx-table td{font-size:12px;padding:7px 6px!important;}
+  .dx-quote{font-size:13px;padding:10px 12px;}
+  .dx-note{font-size:14px;padding:9px;}
+  .dx-view-btns{gap:8px;}
+  .dx-view-btns button{padding:9px 14px;font-size:12.5px;min-height:44px;}
+  .dx-motivate{padding:13px 14px;gap:12px;border-radius:14px;}
+  .dx-motivate-ico{font-size:30px;}
+  .dx-motivate b{font-size:14px;}
+  .dx-motivate span{font-size:12px;}
+  /* Calendar / session */
+  .nx-cal-day{min-height:38px;padding:3px 2px;border-radius:7px;}
+  .nx-cal-day b{font-size:11px;}
+  .nx-cal-day small{font-size:8.5px;}
+  .nx-cal-btn{min-height:40px;min-width:44px;}
+  .nx-sess-row{font-size:11.5px;padding:5px 2px 1px;}
+  .nx-sess-num,.nx-sess-wr{font-size:13px;}
+  .nx-thumb{width:52px;height:33px;}
+}
+@media(max-width:420px){
+  main,body.nx-compact main{padding-left:9px;padding-right:9px;}
+  .nx-hero h1{font-size:18px;}
+  .nx-kpi{padding:10px;}
+  .nx-kpi .v{font-size:20px;}
+  .nx-kpi .l{font-size:11px;}
+  .dx-mini{padding:9px;}
+  .dx-mini b{font-size:13px;}
+}
