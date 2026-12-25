@@ -251,15 +251,26 @@ function backupHtml(){
 /* Shell: sidebar + topbar */
 var NAV=[['Overview','🏠',-1,'#f5b301'],['Journal','📓',JOURNAL_TAB,'#a06bff'],
  ['Discipline Test','🛡️',-6,'#22e58a'],['Backup & Export','💾',BACKUP_TAB,'#3d9bff']];
+function nxApplyCompact(on){
+ document.body.classList.toggle('nx-compact',!!on);
+ var b=document.getElementById('nxCompactBtn');
+ if(b){b.textContent=on?'⇥':'⇤';b.title=on?'Navigation poori karo':'Navigation compact karo';}
+}
+window.nxToggleCompact=function(){
+ var on=!document.body.classList.contains('nx-compact');
+ try{localStorage.setItem('hassanfx_compact_nav',on?'1':'0');}catch(e){}
+ nxApplyCompact(on);
+};
 function buildShell(){
  if(document.querySelector('.nx-side'))return;
  var side=document.createElement('aside');side.className='nx-side';
- side.innerHTML='<div><div class="nx-logo">Hassan<b>FX</b></div><div class="nx-logo-sub">Trading Journal</div></div>'
+ side.innerHTML='<div class="nx-logo-row"><div class="nx-logo-wrap"><div class="nx-logo">Hassan<b>FX</b></div><div class="nx-logo-sub">Trading Journal</div></div><button class="nx-compact-btn" id="nxCompactBtn" title="Navigation compact / poori karo" aria-label="Navigation compact karo" onclick="nxToggleCompact()">⇤</button></div>'
   +'<nav class="nx-nav">'+NAV.map(function(n){
-    return '<button data-tab="'+n[2]+'" style="--c:'+n[3]+'" onclick="goTo('+n[2]+')"><span class="dot"></span><span>'+n[1]+' '+esc(n[0])+'</span></button>';
+    return '<button data-tab="'+n[2]+'" title="'+esc(n[0])+'" style="--c:'+n[3]+'" onclick="goTo('+n[2]+')"><span class="dot"></span><span class="nx-nav-ico">'+n[1]+'</span><span class="nx-nav-label">'+esc(n[0])+'</span></button>';
    }).join('')+'</nav>'
   +'<div class="nx-clock"><b id="nxClock">--:--</b><span id="nxDate">Pakistan Time</span></div>';
  document.body.appendChild(side);
+ try{nxApplyCompact(localStorage.getItem('hassanfx_compact_nav')==='1');}catch(e){}
  var top=document.createElement('div');top.className='nx-top';
  top.innerHTML='<label class="nx-search">🔍<input id="nxSearch" type="search" placeholder="Search setups, notes, strategies…"></label>'
   +'<div class="nx-user"><div>Hassan Raza<small>AI Product Builder · Trader</small></div><div class="nx-avatar">H</div></div>';
