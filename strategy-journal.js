@@ -133,7 +133,7 @@ function renderStrategy(key){
     +'<div class="fg"><label>TP2</label><input type="number" step="any" id="'+p+'tp2" placeholder="0.00"></div>'
     +'</div>'
     +'<div class="fg" style="margin-top:12px;"><label>Notes</label><input type="text" id="'+p+'notes" placeholder="Setup kaisa tha, kya seekha..."></div>'
-    +(window.nxShotField?nxShotField():'')
+    +shotFieldHtml()
     +'<div class="form-actions"><button class="btn btn-gold" onclick="stratAdd(\''+key+'\')">Setup Save Karo</button></div>'
     +'</div>';
 

@@ -2,6 +2,75 @@
 // Sirf CRT setups ka journal. Har setup likhna hai, win ho ya loss.
 // Data browser localStorage me save hota hai (key: crt_journal_entries).
 const CRT_KEY='crt_journal_entries';
+/* ===== Screenshot paste/upload — journal form ke andar hi, neon.js par depend nahi =====
+   Pehle ye box neon.js se aata tha; purana cache aane par box gayab ho jata tha.
+   Ab ye crt-journal.js me hai jo sab se pehle load hota hai, is liye har form me hamesha dikhega. */
+window.nxShotData=window.nxShotData||'';
+function shotFieldHtml(){
+  window.nxShotData='';
+  return '<div class="fg" style="margin-top:12px;"><label>Screenshot (setup ki tasveer)</label>'
+    +'<div id="nx-shot-box" class="nx-shot-box" tabindex="0" title="Yahan click karke Ctrl+V paste karo, ya file chuno" style="border:1.5px dashed #f5b301;border-radius:12px;padding:14px;text-align:center;cursor:pointer;">'
+    +'<span id="nx-shot-hint">📷 Yahan click karke <b>Ctrl+V</b> paste karo<br><small>ya neeche se file chuno — image khud chhoti ho jayegi</small></span>'
+    +'<span id="nx-shot-prev" style="display:none;align-items:center;gap:10px;justify-content:center;">'
+    +'<img id="nx-shot-img" class="nx-thumb" alt="Screenshot" style="width:64px;height:40px;object-fit:cover;border-radius:8px;cursor:zoom-in;" onclick="nxLightbox(window.nxShotData)">'
+    +'<span style="font-size:12px;color:#22e58a;">✓ Screenshot lag gaya<br><small>click = bari image</small></span>'
+    +'<button type="button" class="btn btn-ghost" style="padding:5px 12px;font-size:12px;" onclick="nxShotClear()">Hatao</button></span>'
+    +'</div>'
+    +'<input type="file" id="nx-shot-file" accept="image/*" onchange="nxShotFile(this)" style="margin-top:8px;font-size:12px;">'
+    +'</div>';
+}
+window.nxShotField=shotFieldHtml;
+function nxShotShow(){
+  var prev=document.getElementById('nx-shot-prev'),hint=document.getElementById('nx-shot-hint'),img=document.getElementById('nx-shot-img');
+  if(!prev||!hint||!img)return;
+  if(window.nxShotData){img.src=window.nxShotData;prev.style.display='flex';hint.style.display='none';}
+  else{prev.style.display='none';hint.style.display='block';img.removeAttribute('src');}
+}
+window.nxShotClear=function(){window.nxShotData='';nxShotShow();};
+window.nxShotTake=function(){var d=window.nxShotData||'';window.nxShotData='';return d;};
+function nxShotCompress(file){
+  if(!file||!/^image\//.test(file.type))return;
+  var rd=new FileReader();
+  rd.onload=function(){
+    var img=new Image();
+    img.onload=function(){
+      var max=800,scale=Math.min(1,max/img.width);
+      var cv=document.createElement('canvas');
+      cv.width=Math.max(1,Math.round(img.width*scale));
+      cv.height=Math.max(1,Math.round(img.height*scale));
+      cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+      window.nxShotData=cv.toDataURL('image/jpeg',0.72);
+      nxShotShow();
+      if(window.toast)toast('Screenshot lag gaya (chhota kar diya hai)');
+    };
+    img.src=rd.result;
+  };
+  rd.readAsDataURL(file);
+}
+window.nxShotFile=function(input){nxShotCompress(input.files&&input.files[0]);input.value='';};
+if(!window.__nxShotPasteBound){
+  window.__nxShotPasteBound=true;
+  document.addEventListener('paste',function(ev){
+    if(!document.getElementById('nx-shot-box'))return;
+    var items=(ev.clipboardData||{}).items||[];
+    for(var i=0;i<items.length;i++){
+      if(items[i].type&&items[i].type.indexOf('image')===0){
+        ev.preventDefault();nxShotCompress(items[i].getAsFile());return;
+      }
+    }
+  });
+}
+window.nxLightbox=window.nxLightbox||function(src){
+  if(!src)return;
+  var old=document.getElementById('nx-lightbox');if(old)old.remove();
+  var d=document.createElement('div');d.id='nx-lightbox';d.className='nx-lightbox';
+  d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.88);z-index:9999;display:flex;align-items:center;justify-content:center;cursor:zoom-out;';
+  d.innerHTML='<button style="position:absolute;top:14px;right:18px;font-size:22px;background:none;border:none;color:#fff;cursor:pointer;">✕</button><img alt="Setup screenshot" style="max-width:94vw;max-height:92vh;border-radius:10px;">';
+  d.querySelector('img').src=src;
+  d.onclick=function(){d.remove();};
+  document.body.appendChild(d);
+};
+
 const CRT_PURGE=[
   '1 PM (Winter)','4 PM (Winter)','7 PM (Winter)','8 PM (Winter)','6 AM (Winter)','7 AM (Winter)',
   '12 PM (Summer)','3 PM (Summer)','6 PM (Summer)','7 PM (Summer)','5 AM (Summer)','6 AM (Summer)'
@@ -92,7 +161,7 @@ function renderCRT(){
     +'<div class="fg"><label>TP2 (Opposite)</label><input type="number" step="any" id="crt-tp2" placeholder="0.00"></div>'
     +'</div>'
     +'<div class="fg" style="margin-top:12px;"><label>Notes</label><input type="text" id="crt-notes" placeholder="Setup kaisa tha, kya seekha..."></div>'
-    +(window.nxShotField?nxShotField():'')
+    +shotFieldHtml()
     +'<div class="form-actions"><button class="btn btn-gold" onclick="crtAdd()">Setup Save Karo</button></div>'
     +'</div>';
 
