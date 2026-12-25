@@ -8,6 +8,6 @@
 - Data wahi purani localStorage keys par hai (crt_journal_entries, midnight_journal_entries,
   morning_journal_entries, msfib_journal_entries, asia_fvg_journal_entries, discipline_notes,
   hassanfx_compact_nav) — purani entries aur purana backup JSON dono chalte hain.
-- Purani (vanilla) site ki files repo me mehfooz hain: `legacy-index.html` + purani JS/CSS files
-  (neon.js, crt-journal.js, strategy-journal.js, discipline-test.js, icons.js, neon.css waghera).
-  Wapas jaana ho to legacy-index.html ko index.html bana do.
+- Purani (vanilla) site ka poora code ZIP backup me Hassan ke paas hai
+  (HassanFX-Purana-Code-Backup.zip); repo se purani files hata di gayi hain.
+  Wapas jaana ho to zip wala code repo root me daal do.
