@@ -11,7 +11,7 @@ const CRT_KEYLEVELS=['OB','FVG','Old High','Old Low','None'];
 const CRT_RESULTS=['TP2 Hit','TP1 Hit','Breakeven','SL Hit','No Trade'];
 
 function crtLoad(){ try{ return JSON.parse(localStorage.getItem(CRT_KEY))||[]; }catch(e){ return []; } }
-function crtSave(arr){ localStorage.setItem(CRT_KEY,JSON.stringify(arr)); }
+function crtSave(arr){ try{ localStorage.setItem(CRT_KEY,JSON.stringify(arr)); }catch(e){ alert('Save nahi hua — browser storage bhar gaya hai (screenshots zyada hain). Backup download karke purani entries saaf karo.'); throw e; } }
 function crtEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function crtStats(arr){
@@ -92,6 +92,7 @@ function renderCRT(){
     +'<div class="fg"><label>TP2 (Opposite)</label><input type="number" step="any" id="crt-tp2" placeholder="0.00"></div>'
     +'</div>'
     +'<div class="fg" style="margin-top:12px;"><label>Notes</label><input type="text" id="crt-notes" placeholder="Setup kaisa tha, kya seekha..."></div>'
+    +(window.nxShotField?nxShotField():'')
     +'<div class="form-actions"><button class="btn btn-gold" onclick="crtAdd()">Setup Save Karo</button></div>'
     +'</div>';
 
@@ -100,9 +101,9 @@ function renderCRT(){
       +'<span style="display:flex;align-items:center;gap:8px;"><span class="tw-badge">'+arr.length+' entries</span>'
       +'<button class="btn btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="crtExport()">⬇ Excel Export</button></span></div><div class="tbl-wrap"><table>'
       +'<thead><tr><th>Date</th><th>Purge</th><th>Session</th><th>Dir</th><th>Key Level</th>'
-      +'<th>Checklist</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>Notes</th><th></th></tr></thead><tbody>';
+      +'<th>Checklist</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>📷</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
-    html+='<tr class="empty-row"><td colspan="13">Abhi koi CRT setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+    html+='<tr class="empty-row"><td colspan="14">Abhi koi CRT setup nahi likha. Pehla setup upar se save karo.</td></tr>';
   } else {
     for(const e of arr){
       const checks=[['Key',e.keyLevelTha],['Strong',e.strong],['TBS',e.tbs],['A+',e.aPlus],['M#1',e.model1],['Entry',e.entryTaken]]
@@ -114,6 +115,7 @@ function renderCRT(){
         +'<td class="entry-cell">'+crtEsc(e.entry||'—')+'</td><td class="entry-cell">'+crtEsc(e.sl||'—')+'</td>'
         +'<td class="entry-cell">'+crtEsc(e.tp1||'—')+'</td><td class="entry-cell">'+crtEsc(e.tp2||'—')+'</td>'
         +'<td><span class="badge '+rb+'">'+crtEsc(e.result)+'</span></td>'
+        +'<td>'+(window.nxThumbCell?nxThumbCell('crt_journal_entries',e):'—')+'</td>'
         +'<td style="white-space:normal;min-width:120px;color:var(--text2);">'+crtEsc(e.notes||'')+'</td>'
         +'<td><button class="del-btn" title="Delete" onclick="crtDelete('+e.id+')">✕</button></td></tr>';
     }
@@ -133,7 +135,8 @@ function crtAdd(){
     keyLevelTha:c('crt-c-key'), strong:c('crt-c-strong'), tbs:c('crt-c-tbs'),
     aPlus:c('crt-c-aplus'), model1:c('crt-c-model'), entryTaken:c('crt-c-entry'),
     entry:v('crt-entry'), sl:v('crt-sl'), tp1:v('crt-tp1'), tp2:v('crt-tp2'),
-    notes:v('crt-notes')
+    notes:v('crt-notes'),
+    shot:window.nxShotTake?nxShotTake():''
   };
   const arr=crtLoad(); arr.push(entry); crtSave(arr);
   if(typeof toast==='function') toast('CRT setup save ho gaya.');
@@ -159,7 +162,7 @@ function crtExport(){
     'TBS Hua':yn(e.tbs), 'A+ TBS':yn(e.aPlus), 'Model #1 Bana':yn(e.model1),
     'Entry Li':yn(e.entryTaken),
     'Entry':e.entry||'', 'SL':e.sl||'', 'TP1':e.tp1||'', 'TP2':e.tp2||'',
-    'Result':e.result||'', 'Notes':e.notes||''
+    'Result':e.result||'', 'Screenshot':e.shot?'Yes':'No', 'Notes':e.notes||''
   }));
   const ws=XLSX.utils.json_to_sheet(rows);
   const wb=XLSX.utils.book_new();

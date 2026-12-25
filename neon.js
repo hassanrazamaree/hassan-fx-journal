@@ -99,6 +99,146 @@ function perfChart(all){
   +'<polyline points="'+line+'" fill="none" stroke="#ffd166" stroke-width="3" stroke-linejoin="round" style="filter:drop-shadow(0 0 7px #f5b301)"/></svg>'
   +'<div style="display:flex;justify-content:space-between;color:var(--text3);font-size:11px"><span>'+esc(sorted[0].date)+'</span><span>Net wins: <b style="color:#fff">'+cum+'</b></span><span>'+esc(sorted[sorted.length-1].date)+'</span></div>';
 }
+
+/* ===== Screenshot (paste / file), thumbnail, lightbox ===== */
+window.nxShotData='';
+function nxShotField(){
+ window.nxShotData='';
+ return '<div class="fg" style="margin-top:12px;"><label>Screenshot (setup ki tasveer)</label>'
+  +'<div id="nx-shot-box" class="nx-shot-box" tabindex="0" title="Yahan click karke Ctrl+V paste karo, ya file chuno">'
+  +'<span id="nx-shot-hint">📷 Yahan click karke <b>Ctrl+V</b> paste karo<br><small>ya neeche se file chuno — image khud chhoti ho jayegi</small></span>'
+  +'<span id="nx-shot-prev" style="display:none;align-items:center;gap:10px;">'
+  +'<img id="nx-shot-img" class="nx-thumb" alt="Screenshot" onclick="nxLightbox(window.nxShotData)">'
+  +'<span style="font-size:12px;color:var(--green,#22e58a);">✓ Screenshot lag gaya<br><small style="color:var(--text3)">click = bari image</small></span>'
+  +'<button type="button" class="btn btn-ghost" style="padding:5px 12px;font-size:12px;" onclick="nxShotClear()">Hatao</button></span>'
+  +'</div>'
+  +'<input type="file" id="nx-shot-file" accept="image/*" onchange="nxShotFile(this)" style="margin-top:8px;color:var(--text2);font-size:12px;">'
+  +'</div>';
+}
+window.nxShotField=nxShotField;
+function nxShotShow(){
+ var prev=document.getElementById('nx-shot-prev'),hint=document.getElementById('nx-shot-hint'),img=document.getElementById('nx-shot-img');
+ if(!prev||!hint||!img)return;
+ if(window.nxShotData){img.src=window.nxShotData;prev.style.display='flex';hint.style.display='none';}
+ else{prev.style.display='none';hint.style.display='block';img.removeAttribute('src');}
+}
+window.nxShotClear=function(){window.nxShotData='';nxShotShow();};
+window.nxShotTake=function(){var d=window.nxShotData||'';window.nxShotData='';return d;};
+function nxShotCompress(file){
+ if(!file||!/^image\//.test(file.type))return;
+ var rd=new FileReader();
+ rd.onload=function(){
+  var img=new Image();
+  img.onload=function(){
+   var max=800,scale=Math.min(1,max/img.width);
+   var cv=document.createElement('canvas');
+   cv.width=Math.max(1,Math.round(img.width*scale));
+   cv.height=Math.max(1,Math.round(img.height*scale));
+   cv.getContext('2d').drawImage(img,0,0,cv.width,cv.height);
+   window.nxShotData=cv.toDataURL('image/jpeg',0.72);
+   nxShotShow();
+   if(window.toast)toast('Screenshot lag gaya (chhota kar diya hai)');
+  };
+  img.src=rd.result;
+ };
+ rd.readAsDataURL(file);
+}
+window.nxShotFile=function(input){nxShotCompress(input.files&&input.files[0]);input.value='';};
+document.addEventListener('paste',function(ev){
+ if(!document.getElementById('nx-shot-box'))return;
+ var items=(ev.clipboardData||{}).items||[];
+ for(var i=0;i<items.length;i++){
+  if(items[i].type&&items[i].type.indexOf('image')===0){
+   ev.preventDefault();nxShotCompress(items[i].getAsFile());return;
+  }
+ }
+});
+window.nxLightbox=function(src){
+ if(!src)return;
+ var old=document.getElementById('nx-lightbox');if(old)old.remove();
+ var d=document.createElement('div');d.id='nx-lightbox';d.className='nx-lightbox';
+ d.innerHTML='<button class="nx-lightbox-x" title="Band karo">✕</button><img alt="Setup screenshot">';
+ d.querySelector('img').src=src;
+ d.onclick=function(){d.remove();};
+ document.body.appendChild(d);
+};
+window.nxLightboxEntry=function(key,id){
+ var s=null;STRATS.forEach(function(x){if(x.key===key)s=x;});
+ if(!s)return;
+ var e=entries(s).filter(function(x){return x.id===id;})[0];
+ if(e&&e.shot)nxLightbox(e.shot);
+};
+window.nxThumbCell=function(key,e){
+ if(!e.shot)return '<span style="color:var(--text3)">—</span>';
+ return '<img class="nx-thumb" alt="Screenshot" title="Click = bari image" src="'+e.shot+'" onclick="nxLightboxEntry(\''+key+'\','+e.id+')">';
+};
+/* ===== 100 trades progress ===== */
+function progressHtml(trades,color){
+ var pct=Math.min(100,trades);
+ return '<div class="nx-prog"><div class="nx-prog-head"><span>🎯 100 Trades Testing</span><b>'+trades+' / 100</b></div>'
+  +'<div class="nx-prog-bar"><div style="width:'+pct+'%;background:'+color+';box-shadow:0 0 10px '+color+'"></div></div></div>';
+}
+/* ===== Session performance ===== */
+function sessionHtml(all){
+ var names=['London','New York','Asia'];
+ all.forEach(function(e){if(e.session&&names.indexOf(e.session)<0)names.push(e.session);});
+ var rows=names.map(function(n){
+  var arr=all.filter(function(e){return e.session===n;}),st=statOf(arr);
+  var icon=n==='London'?'🇬🇧':n==='New York'?'🗽':n==='Asia'?'🌏':'🕘';
+  return '<div class="nx-sess-row"><span>'+icon+' <b>'+esc(n)+'</b><br><small>'+st.trades+' trades</small></span>'
+   +'<span class="nx-sess-num" style="color:var(--green)">'+st.wins+'<small>Wins</small></span>'
+   +'<span class="nx-sess-num" style="color:var(--red)">'+st.losses+'<small>Losses</small></span>'
+   +'<span class="nx-sess-wr">'+(st.wr==null?'—':st.wr+'%')+'<small>Win Rate</small></span></div>'
+   +'<div class="nx-bar" style="margin:2px 0 10px"><div style="width:'+(st.wr||0)+'%"></div></div>';
+ }).join('');
+ return '<div class="nx-panel"><h3>🕘 Session Performance</h3>'+rows
+  +'<p class="muted" style="font-size:11.5px">Kis session me sab se zyada jeette ho — entries ke session se auto.</p></div>';
+}
+/* ===== Calendar heatmap ===== */
+var calOffset=0,calSel='';
+window.nxCalMove=function(d){calOffset+=d;calSel='';if(window.renderPage)renderPage();};
+window.nxCalDay=function(date){calSel=(calSel===date?'':date);if(window.renderPage)renderPage();};
+function calendarHtml(all){
+ var now=pktToday();
+ var base=new Date(Date.UTC(now.getUTCFullYear(),now.getUTCMonth()+calOffset,1));
+ var y=base.getUTCFullYear(),m=base.getUTCMonth();
+ var firstDow=(base.getUTCDay()+6)%7;
+ var dim=new Date(Date.UTC(y,m+1,0)).getUTCDate();
+ var today=now.toISOString().slice(0,10);
+ var byDate={};
+ all.forEach(function(e){if(e.date){(byDate[e.date]=byDate[e.date]||[]).push(e);}});
+ var cells='';
+ ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(function(d){cells+='<div class="nx-cal-dow">'+d+'</div>';});
+ for(var i=0;i<firstDow;i++)cells+='<div></div>';
+ for(var day=1;day<=dim;day++){
+  var ds=y+'-'+String(m+1).padStart(2,'0')+'-'+String(day).padStart(2,'0');
+  var arr=byDate[ds]||[],w=arr.filter(isWin).length,l=arr.filter(isLoss).length;
+  var cls='nx-cal-day'+(arr.length?' has':'')+(w&&l?' mix':w?' win':l?' loss':'')+(ds===today?' today':'')+(ds===calSel?' sel':'');
+  cells+='<div class="'+cls+'" onclick="nxCalDay(\''+ds+'\')" title="'+ds+(arr.length?(' · '+arr.length+' setups · '+w+'W '+l+'L'):'')+'">'
+   +'<b>'+day+'</b>'+(arr.length?'<small>'+(w?w+'W':'')+(w&&l?' ':'')+(l?l+'L':'')+(!w&&!l?arr.length+' setup':'')+'</small>':'')+'</div>';
+ }
+ var monthName=base.toLocaleDateString('en-GB',{month:'long',year:'numeric',timeZone:'UTC'});
+ var selHtml='';
+ if(calSel){
+  var sel=byDate[calSel]||[];
+  selHtml='<div class="nx-cal-sel"><b>'+esc(calSel)+'</b> — '+sel.length+' setup'+(sel.length===1?'':'s')
+   +(sel.length?sel.map(function(e){
+      var col=isWin(e)?'#22e58a':isLoss(e)?'#ff4d6d':'#9fb0cc';
+      return '<div class="nx-cal-sel-row"><span style="color:'+e._strat.color+'">'+e._strat.icon+' '+esc(e._strat.short)+'</span>'
+       +'<span>'+esc(e.dir||e.direction||'')+' '+esc(e.session||'')+'</span>'
+       +(e.shot?'<img class="nx-thumb" alt="Screenshot" src="'+e.shot+'" onclick="nxLightboxEntry(\''+e._strat.key+'\','+e.id+')">':'')
+       +'<b style="color:'+col+'">'+esc(e.result||'—')+'</b></div>';
+     }).join(''):'<div class="muted" style="font-size:12px;margin-top:6px">Is din koi setup journal me nahi.</div>')
+   +'</div>';
+ }
+ return '<div class="nx-panel"><h3>📅 Calendar — Win / Loss Din</h3>'
+  +'<div class="nx-cal-head"><button class="btn btn-ghost nx-cal-btn" onclick="nxCalMove(-1)">←</button>'
+  +'<b>'+monthName+'</b>'
+  +'<button class="btn btn-ghost nx-cal-btn" onclick="nxCalMove(1)">→</button></div>'
+  +'<div class="nx-cal-grid">'+cells+'</div>'
+  +'<div class="nx-cal-legend"><span><i class="win"></i>Win din</span><span><i class="loss"></i>Loss din</span><span><i class="mix"></i>Dono</span><span><i></i>Khaali</span></div>'
+  +selHtml+'</div>';
+}
 function overviewHtml(){
  var P=periods();
  var data=STRATS.map(function(s){
@@ -143,13 +283,15 @@ function overviewHtml(){
    +'<div style="font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">Win Rate · ⭐ Quality '+d.quality+'</div>'
    +'<div class="nx-bar"><div style="width:'+(d.wr||0)+'%"></div></div>'
    +miniBars(d.arr,d.color)
+   +progressHtml(d.trades,d.color)
    +'<div class="nx-foot"><span>Setups<b>'+d.setups+'</b></span><span>Wins<b style="color:var(--green)">'+d.wins+'</b></span><span>Losses<b style="color:var(--red)">'+d.losses+'</b></span></div></div>';
  }).join('');
  var recent=all.slice().sort(function(a,b){return String(b.date||'')<String(a.date||'')?-1:1;}).slice(0,6);
  var recentHtml=recent.length?recent.map(function(e){
   var col=isWin(e)?'#22e58a':isLoss(e)?'#ff4d6d':'#9fb0cc';
   return '<div class="r nx-searchable"><span style="width:9px;height:9px;border-radius:50%;background:'+e._strat.color+';box-shadow:0 0 8px '+e._strat.color+'"></span>'
-   +'<span><b>'+esc(e._strat.short)+'</b><br><small>'+esc(e.date||'')+' · '+esc(e.direction||'')+' '+esc(e.session||'')+'</small></span>'
+   +'<span><b>'+esc(e._strat.short)+'</b><br><small>'+esc(e.date||'')+' · '+esc(e.dir||e.direction||'')+' '+esc(e.session||'')+'</small></span>'
+   +(e.shot?'<img class="nx-thumb" alt="Screenshot" src="'+e.shot+'" onclick="event.stopPropagation();nxLightboxEntry(\''+e._strat.key+'\','+e.id+')">':'')
    +'<span class="nx-res" style="color:'+col+';border:1px solid '+col+'55;background:'+col+'18">'+esc(e.result||'—')+'</span></div>';
  }).join(''):'<div class="nx-empty">Abhi koi entry nahi hai.<br>4 January se jo setup bane, yahan nazar aayega.</div>';
  var periodCards=P.list.map(function(p){
@@ -171,6 +313,7 @@ function overviewHtml(){
   +'<div class="nx-bottom"><div class="nx-panel"><h3>📈 Performance Overview</h3>'+perfChart(all)+'</div>'
   +'<div class="nx-panel"><h3>🍩 Setup Distribution</h3>'+donut(data,tot.setups)+'</div>'
   +'<div class="nx-panel"><h3>🕘 Recent Trades</h3><div class="nx-recent">'+recentHtml+'</div></div></div>'
+  +'<div class="nx-bottom" style="grid-template-columns:1fr 1.4fr">'+sessionHtml(all)+calendarHtml(all)+'</div>'
   +'<div class="section-title">🏆 Best Performer — Period Comparison</div>'
   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:18px">'+periodCards+'</div>'
   +'<p class="muted">👑 Crown har period me sab se zyada wins wali strategy ko milta hai; barabar hon to zyada win rate, phir bhi barabar to dono. Sab numbers journal entries se auto aate hain.</p>';
@@ -188,6 +331,7 @@ function journalHtml(){
    +'<div style="font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">Win Rate · ⭐ Quality '+q+'</div>'
    +'<div class="nx-bar"><div style="width:'+(st.wr||0)+'%"></div></div>'
    +miniBars(arr,s.color)
+   +progressHtml(st.trades,s.color)
    +'<div class="nx-foot"><span>Wins<b style="color:var(--green)">'+st.wins+'</b></span><span>Losses<b style="color:var(--red)">'+st.losses+'</b></span>'
    +'<span>Last<b>'+(last&&last.date?esc(last.date.slice(5)):'—')+'</b></span></div>'
    +'<button class="btn btn-gold nx-open-btn">Setup Kholo →</button></div>';
@@ -219,7 +363,7 @@ window.nxBackupExcel=function(){
  if(!window.XLSX){if(window.toast)toast('Excel library load nahi hui','error');return;}
  var wb=XLSX.utils.book_new();
  STRATS.forEach(function(s){
-  var rows=entries(s).map(function(e){var r={};for(var k in e)r[k]=Array.isArray(e[k])?e[k].map(function(v){return v?'Yes':'No';}).join(', '):e[k];return r;});
+  var rows=entries(s).map(function(e){var r={};for(var k in e)r[k]=k==='shot'?(e.shot?'Yes':'No'):Array.isArray(e[k])?e[k].map(function(v){return v?'Yes':'No';}).join(', '):e[k];return r;});
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{note:'No entries yet'}]),s.short.slice(0,31));
  });
  XLSX.writeFile(wb,'HassanFX-All-Strategies-'+pktToday().toISOString().slice(0,10)+'.xlsx');

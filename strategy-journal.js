@@ -69,7 +69,7 @@ const STRAT_SESSIONS=['London','New York','Asia'];
 const STRAT_RESULTS=['TP2 Hit','TP1 Hit','Breakeven','SL Hit','No Trade'];
 
 function stratLoad(key){ try{ return JSON.parse(localStorage.getItem(STRAT_CONFIG[key].storageKey))||[]; }catch(e){ return []; } }
-function stratSave(key,arr){ localStorage.setItem(STRAT_CONFIG[key].storageKey,JSON.stringify(arr)); }
+function stratSave(key,arr){ try{ localStorage.setItem(STRAT_CONFIG[key].storageKey,JSON.stringify(arr)); }catch(e){ alert('Save nahi hua — browser storage bhar gaya hai (screenshots zyada hain). Backup download karke purani entries saaf karo.'); throw e; } }
 function stratEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
 function stratStats(arr){
@@ -133,6 +133,7 @@ function renderStrategy(key){
     +'<div class="fg"><label>TP2</label><input type="number" step="any" id="'+p+'tp2" placeholder="0.00"></div>'
     +'</div>'
     +'<div class="fg" style="margin-top:12px;"><label>Notes</label><input type="text" id="'+p+'notes" placeholder="Setup kaisa tha, kya seekha..."></div>'
+    +(window.nxShotField?nxShotField():'')
     +'<div class="form-actions"><button class="btn btn-gold" onclick="stratAdd(\''+key+'\')">Setup Save Karo</button></div>'
     +'</div>';
 
@@ -143,9 +144,9 @@ function renderStrategy(key){
       +'<thead><tr><th>Date</th><th>Session</th><th>Dir</th>'
       +(cfg.models?'<th>Model</th>':'')
       +(cfg.checklist?'<th>Checklist</th>':'')
-      +'<th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>Notes</th><th></th></tr></thead><tbody>';
+      +'<th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>📷</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
-    html+='<tr class="empty-row"><td colspan="'+(10+(cfg.checklist?1:0)+(cfg.models?1:0))+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+    html+='<tr class="empty-row"><td colspan="'+(11+(cfg.checklist?1:0)+(cfg.models?1:0))+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
   } else {
     for(const e of arr){
       const rb=e.result==='TP1 Hit'||e.result==='TP2 Hit'?'bw':e.result==='SL Hit'?'bl':e.result==='Breakeven'?'bb':'bo';
@@ -157,6 +158,7 @@ function renderStrategy(key){
         +'<td class="entry-cell">'+stratEsc(e.entry||'—')+'</td><td class="entry-cell">'+stratEsc(e.sl||'—')+'</td>'
         +'<td class="entry-cell">'+stratEsc(e.tp1||'—')+'</td><td class="entry-cell">'+stratEsc(e.tp2||'—')+'</td>'
         +'<td><span class="badge '+rb+'">'+stratEsc(e.result)+'</span></td>'
+        +'<td>'+(window.nxThumbCell?nxThumbCell(cfg.storageKey,e):'—')+'</td>'
         +'<td style="white-space:normal;min-width:120px;color:var(--text2);">'+stratEsc(e.notes||'')+'</td>'
         +'<td><button class="del-btn" title="Delete" onclick="stratDelete(\''+key+'\','+e.id+')">✕</button></td></tr>';
     }
@@ -176,7 +178,8 @@ function stratAdd(key){
     date:v('date'), session:v('session'), dir:v('dir'), result:v('result'),
     model:cfg.models?v('model'):undefined,
     entry:v('entry'), sl:v('sl'), tp1:v('tp1'), tp2:v('tp2'),
-    notes:v('notes')
+    notes:v('notes'),
+    shot:window.nxShotTake?nxShotTake():''
   };
   const arr=stratLoad(key); arr.push(entry); stratSave(key,arr);
   if(typeof toast==='function') toast(STRAT_CONFIG[key].name+' setup save ho gaya.');
@@ -200,7 +203,7 @@ function stratExport(key){
     if(cfg.models) r['Entry Model']=e.model||'';
     if(cfg.checklist) cfg.checklist.forEach((c,i)=>{ r[c]=(e.checks&&e.checks[i])?'Yes':'No'; });
     r['Entry']=e.entry||''; r['SL']=e.sl||''; r['TP1']=e.tp1||''; r['TP2']=e.tp2||'';
-    r['Result']=e.result||''; r['Notes']=e.notes||'';
+    r['Result']=e.result||''; r['Screenshot']=e.shot?'Yes':'No'; r['Notes']=e.notes||'';
     return r;
   });
   const ws=XLSX.utils.json_to_sheet(rows);
