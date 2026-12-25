@@ -15,11 +15,11 @@ function svg(name){
 }
 window.nxIcon=function(name,cls){
   var w=document.createElement('span');
-  w.className='nx-ic'+(GOLD[name]?' nx-ic-gold':'')+(cls?' '+cls:'');
+  w.className='nx-ic nx-ic-'+name+(GOLD[name]?' nx-ic-gold':'')+(cls?' '+cls:'');
   w.appendChild(svg(name));return w;
 };
 window.nxIconHtml=function(name,cls){
-  return '<span class="nx-ic'+(GOLD[name]?' nx-ic-gold':'')+(cls?' '+cls:'')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||'')+'</svg></span>';
+  return '<span class="nx-ic nx-ic-'+name+(GOLD[name]?' nx-ic-gold':'')+(cls?' '+cls:'')+'"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(ICONS[name]||'')+'</svg></span>';
 };
 var KEYS=Object.keys(MAP).sort(function(a,b){return b.length-a.length;});
 var RE=new RegExp('('+KEYS.map(function(k){return k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');}).join('|')+')','g');
