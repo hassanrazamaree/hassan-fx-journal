@@ -354,3 +354,9 @@ body.nx-compact .nx-top{left:64px;}
   body.nx-compact main{margin-left:0;}
   body.nx-compact .nx-top{left:0;}
 }
+
+/* ===== Topbar hataya: search/profile nahi, content upar se ===== */
+.nx-top{display:none!important;}
+main{padding-top:20px;}
+body.nx-compact main{padding-top:20px;}
+@media(max-width:820px){main,body.nx-compact main{padding-top:14px;}}

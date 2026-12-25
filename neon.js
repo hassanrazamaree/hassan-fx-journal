@@ -271,16 +271,6 @@ function buildShell(){
   +'<div class="nx-clock"><b id="nxClock">--:--</b><span id="nxDate">Pakistan Time</span></div>';
  document.body.appendChild(side);
  try{nxApplyCompact(localStorage.getItem('hassanfx_compact_nav')==='1');}catch(e){}
- var top=document.createElement('div');top.className='nx-top';
- top.innerHTML='<label class="nx-search">🔍<input id="nxSearch" type="search" placeholder="Search setups, notes, strategies…"></label>'
-  +'<div class="nx-user"><div>Hassan Raza<small>AI Product Builder · Trader</small></div><div class="nx-avatar">H</div></div>';
- document.body.appendChild(top);
- document.getElementById('nxSearch').addEventListener('input',function(){
-  var q=this.value.trim().toLowerCase();
-  document.querySelectorAll('#mainContent .nx-searchable, #mainContent tbody tr').forEach(function(el){
-   el.style.display=(!q||el.textContent.toLowerCase().indexOf(q)>-1)?'':'none';
-  });
- });
  function tick(){
   var now=pktToday(),h=now.getUTCHours(),m=String(now.getUTCMinutes()).padStart(2,'0'),ap=h>=12?'PM':'AM';
   h=h%12||12;
