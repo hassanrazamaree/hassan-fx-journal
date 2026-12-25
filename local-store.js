@@ -39,8 +39,10 @@ const Store = (() => {
    t.pnl=JC.toUSD(t.pnl_input,t.account_currency);t.risk_usd=JC.toUSD(t.risk_input,t.account_currency);
    return t;
   });
-  const forwardIds=new Set();
-  next.forward=next.forward.map(row=>{const t=FT.normalize(row);if(forwardIds.has(t.id))throw Error('Duplicate forward-test ID.');forwardIds.add(t.id);return t;});
+  // Purane Forward Testing trade logs hata diye gaye hain (Hassan ki marzi).
+  // Import par bhi wo wapas nahi aayenge.
+  next.forward=[];
+  next.forwardReviews=[];
   // Legacy removed modules are not silently discarded when they contain records.
   for(const name of ['H1 SD','Challenges'])if(wb.Sheets[name]&&XLSX.utils.sheet_to_json(wb.Sheets[name]).length)throw Error('This older workbook contains records in removed modules. Keep a separate backup and remove those legacy sheets before importing.');
   next.settings.activePhase=Math.max(0,Math.min(4,Number(next.settings.activePhase)||0));
@@ -105,7 +107,7 @@ const Store = (() => {
    const res=await fetch('/api/workbook',{cache:'no-store'});
    if(res.headers.get('X-Hassan-FX')==='local'){
     mode='excel';etag=res.headers.get('ETag');
-    if(res.status===200)state=readBook(await res.arrayBuffer());
+    if(res.status===200){state=readBook(await res.arrayBuffer());state.forward=[];state.forwardReviews=[];await write(state);}
     else if(res.status===404){state=clone(STARTER_DATA);await write(state);}
     else throw Error('Could not open local workbook.');
     return snapshot();
@@ -114,8 +116,11 @@ const Store = (() => {
   const raw=localStorage.getItem(key);
   state=raw?JSON.parse(raw):clone(STARTER_DATA);
   if((state.h1||[]).length||(state.challenges||[]).length)throw Error("Legacy modules have saved records. Back them up using v2 before migrating.");
-  delete state.h1;delete state.challenges;state.forward??=[];state.forwardReviews??=[];
-  if(!raw||applySeedBatch(state))await write(state);
+  delete state.h1;delete state.challenges;
+  // Purane Forward Testing trade logs saaf (Hassan ki marzi). Strategy tabs ke journal alag keys me hain, un ko kuch nahi hota.
+  state.forward=[];state.forwardReviews=[];
+  applySeedBatch(state);
+  await write(state);
   return snapshot();
  }
  async function mutate(fn){
