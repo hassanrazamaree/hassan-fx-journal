@@ -15,7 +15,7 @@ export const CRT_CHECKS = [
 
 export const STRATS = [
   {
-    id: 'crt', name: 'CRT', short: 'CRT', key: 'crt_journal_entries', color: '#5fbf8f', crt: true,
+    id: 'crt', name: 'CRT', short: 'CRT', key: 'crt_journal_entries', color: '#63c795', crt: true,
     rules: [
       ['Marking', 'Purge hour par pichli 1H candle mark karo — High, Low, 50%. Candle moti body wali ho, weak candle skip.'],
       ['Purge hours (Pakistan) — Winter (November se March)', '1 PM · 4 PM · 7 PM · 8 PM · 6 AM · 7 AM'],
@@ -29,7 +29,7 @@ export const STRATS = [
     ],
   },
   {
-    id: 'midnight', name: 'Midnight Range Breakout', short: 'Midnight Range', key: 'midnight_journal_entries', color: '#9a86c8',
+    id: 'midnight', name: 'Midnight Range Breakout', short: 'Midnight Range', key: 'midnight_journal_entries', color: '#a794d6',
     checklist: ['Range mark kiya', 'H4 bias match', 'M15 breakout close', 'FVG bana', 'Retest hua', 'M5 confirmation', 'Entry li'],
     rules: [
       ['Market', 'XAUUSD · Timezone Pakistan (UTC+5).'],
@@ -43,7 +43,7 @@ export const STRATS = [
     ],
   },
   {
-    id: 'morning', name: 'Morning Range Breakout', short: 'Morning Range', key: 'morning_journal_entries', color: '#d9a94a',
+    id: 'morning', name: 'Morning Range Breakout', short: 'Morning Range', key: 'morning_journal_entries', color: '#dda06a',
     checklist: ['Range mark kiya', 'M15 breakout close', 'FVG bana', 'Retest hua', 'SL $20 ke andar', 'Entry li'],
     models: ['A — FVG boundary limit', 'B — FVG midpoint limit', 'C — FVG touch + confirmation'],
     rules: [
@@ -59,7 +59,7 @@ export const STRATS = [
     ],
   },
   {
-    id: 'msfib', name: 'MS Fib 0.618 + FVG', short: 'MS Fib', key: 'msfib_journal_entries', color: '#6fa8c9',
+    id: 'msfib', name: 'MS Fib 0.618 + FVG', short: 'MS Fib', key: 'msfib_journal_entries', color: '#77b3d6',
     checklist: ['Healthy move pehchana', 'Fib draw kiya', 'Golden Zone mark', 'Unfilled FVG hai', 'FVG zone me overlap', 'Price zone me aaya', 'Entry li'],
     rules: [
       ['Core', 'Healthy Market Structure move + Fibonacci Golden Zone (0.5–0.618) + unfilled FVG confluence.'],
@@ -73,7 +73,7 @@ export const STRATS = [
     ],
   },
   {
-    id: 'asiafvg', name: 'Asia Session FVG', short: 'Asia Session', key: 'asia_fvg_journal_entries', color: '#c97b8a',
+    id: 'asiafvg', name: 'Asia Session FVG', short: 'Asia Session', key: 'asia_fvg_journal_entries', color: '#d18a99',
     checklist: ['1H structure FVG mila', 'Price FVG me aaya/tap hua', 'Model #1 engulf bana', 'Entry li'],
     rules: [
       ['1H FVG', '1H par market structure ke hisab se FVG mile — structure ki direction me.'],
