@@ -11,6 +11,7 @@ var STRATS=[
  {name:'Asia Session FVG',short:'Asia Session',icon:'🌏',key:'asia_fvg_journal_entries',color:'#ff4d6d',tab:-13}
 ];
 var BACKUP_TAB=-14;
+var JOURNAL_TAB=-15;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function entries(s){try{var a=JSON.parse(localStorage.getItem(s.key));return Array.isArray(a)?a:[];}catch(e){return[];}}
 function isWin(e){return e.result==='TP1 Hit'||e.result==='TP2 Hit';}
@@ -170,6 +171,33 @@ function overviewHtml(){
   +'<div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-bottom:18px">'+periodCards+'</div>'
   +'<p class="muted">👑 Crown har period me sab se zyada wins wali strategy ko milta hai; barabar hon to zyada win rate, phir bhi barabar to dono. Sab numbers journal entries se auto aate hain.</p>';
 }
+
+/* Journal hub: sab setups ek jagah, click par us setup ki details */
+function journalHtml(){
+ var cards=STRATS.map(function(s){
+  var arr=entries(s),st=statOf(arr),q=qualityOf(s,arr);
+  var last=arr.length?arr[arr.length-1]:null;
+  return '<div class="nx-card nx-searchable" style="--c:'+s.color+'" onclick="goTo('+s.tab+')" title="Setup kholo">'
+   +'<div class="nm">'+s.icon+' '+esc(s.name)+'</div>'
+   +'<span class="nx-badge">'+st.setups+' setups</span><span class="nx-badge">'+st.trades+' trades</span>'
+   +'<div class="nx-wr">'+(st.wr==null?'—':st.wr+'%')+'</div>'
+   +'<div style="font-size:10.5px;text-transform:uppercase;letter-spacing:1px;color:var(--text3)">Win Rate · ⭐ Quality '+q+'</div>'
+   +'<div class="nx-bar"><div style="width:'+(st.wr||0)+'%"></div></div>'
+   +miniBars(arr,s.color)
+   +'<div class="nx-foot"><span>Wins<b style="color:var(--green)">'+st.wins+'</b></span><span>Losses<b style="color:var(--red)">'+st.losses+'</b></span>'
+   +'<span>Last<b>'+(last&&last.date?esc(last.date.slice(5)):'—')+'</b></span></div>'
+   +'<button class="btn btn-gold nx-open-btn">Setup Kholo →</button></div>';
+ }).join('');
+ return '<section class="nx-hero">'+heroArt()
+  +'<h1>📓 Trading <b>Journal</b></h1><p>Jis setup ko fill karna hai, us par click karo — rules, checklist, entries aur Excel export andar milega.</p></section>'
+  +'<div class="section-title">Sab Setups</div><div class="nx-grid nx-grid-5">'+cards+'</div>';
+}
+function backBarHtml(){
+ var s=null;STRATS.forEach(function(x){if(x.tab===window.cur)s=x;});
+ if(!s)return '';
+ return '<div class="nx-backbar"><button class="btn btn-ghost" onclick="goTo('+JOURNAL_TAB+')">← Journal</button>'
+  +'<span style="color:'+s.color+';font-weight:800">'+s.icon+' '+esc(s.name)+'</span></div>';
+}
 /* Backup & Export */
 function backupKeys(){
  var keys=[];for(var i=0;i<localStorage.length;i++){var k=localStorage.key(i);if(k)keys.push(k);}
@@ -220,8 +248,8 @@ function backupHtml(){
   +'<button class="btn btn-gold" onclick="nxBackupExcel()">Excel Download Karo</button>'+counts+'</div></div>';
 }
 /* Shell: sidebar + topbar */
-var NAV=[['Overview','🏠',-1,'#f5b301']].concat(STRATS.map(function(s){return[s.short,s.icon,s.tab,s.color];}))
- .concat([['Discipline Test','🎯',-6,'#22e58a'],['Backup & Export','💾',BACKUP_TAB,'#3d9bff'],['Local Excel','📗',-7,'#9fb0cc']]);
+var NAV=[['Overview','🏠',-1,'#f5b301'],['Journal','📓',JOURNAL_TAB,'#a06bff'],
+ ['Discipline Test','🛡️',-6,'#22e58a'],['Backup & Export','💾',BACKUP_TAB,'#3d9bff']];
 function buildShell(){
  if(document.querySelector('.nx-side'))return;
  var side=document.createElement('aside');side.className='nx-side';
@@ -251,8 +279,10 @@ function buildShell(){
  tick();setInterval(tick,20000);
 }
 function markNav(){
+ var active=window.cur;
+ if(STRATS.some(function(s){return s.tab===active;}))active=JOURNAL_TAB;
  document.querySelectorAll('.nx-nav button').forEach(function(b){
-  b.classList.toggle('active',Number(b.dataset.tab)===window.cur);
+  b.classList.toggle('active',Number(b.dataset.tab)===active);
  });
 }
 /* Wrap existing renderers */
@@ -260,12 +290,15 @@ var origRenderPage=window.renderPage;
 window.ftJournalStats=overviewHtml;
 window.renderPage=function(){
  buildShell();
- if(window.cur===BACKUP_TAB){
+ if(window.cur===BACKUP_TAB||window.cur===JOURNAL_TAB){
   if(window.updateTopbar)try{updateTopbar();}catch(e){}
-  document.getElementById('mainContent').innerHTML=backupHtml();
-  markNav();return;
+  if(window.renderTabs)try{renderTabs();}catch(e){}
+  document.getElementById('mainContent').innerHTML=window.cur===BACKUP_TAB?backupHtml():journalHtml();
+  markNav();window.scrollTo(0,0);return;
  }
  origRenderPage();
+ var bb=backBarHtml();
+ if(bb)document.getElementById('mainContent').insertAdjacentHTML('afterbegin',bb);
  markNav();
 };
 buildShell();

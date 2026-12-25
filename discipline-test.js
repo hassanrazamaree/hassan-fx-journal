@@ -2,14 +2,15 @@
 // Sirf discipline aur galtiyan: rules follow ho rahe hain ya break,
 // galti kahan ho rahi hai, kya avoid karna chahiye.
 // Data 5 strategies ke localStorage journal se auto aata hai.
-let discPeriod='week'; // 'week' | 'month'
+let discPeriod='week'; // 'week' | 'month' | 'm3'
+let discShowAll=false;
 
 const DISC_STRATS=[
-  {name:'CRT',icon:'🐢',key:'crt_journal_entries',color:'#22d47a',tab:-9,crt:true},
-  {name:'Midnight Range Breakout',icon:'🌙',key:'midnight_journal_entries',color:'#a78bfa',tab:-10,cfg:'midnight'},
-  {name:'Morning Range Breakout',icon:'🌅',key:'morning_journal_entries',color:'#f5a623',tab:-11,cfg:'morning'},
-  {name:'MS Fib 0.618 + FVG',icon:'📐',key:'msfib_journal_entries',color:'#4f8ef7',tab:-12,cfg:'msfib'},
-  {name:'Asia Session FVG',icon:'🌏',key:'asia_fvg_journal_entries',color:'#ff7ab6',tab:-13,cfg:'asiafvg'}
+  {name:'CRT',short:'CRT',icon:'📈',key:'crt_journal_entries',color:'#22e58a',tab:-9,crt:true},
+  {name:'Midnight Range Breakout',short:'Midnight Range',icon:'🌙',key:'midnight_journal_entries',color:'#a06bff',tab:-10,cfg:'midnight'},
+  {name:'Morning Range Breakout',short:'Morning Range',icon:'☀️',key:'morning_journal_entries',color:'#f5b301',tab:-11,cfg:'morning'},
+  {name:'MS Fib 0.618 + FVG',short:'MS Fib 0.618 + FVG',icon:'📐',key:'msfib_journal_entries',color:'#3d9bff',tab:-12,cfg:'msfib'},
+  {name:'Asia Session FVG',short:'Asia Session',icon:'🌐',key:'asia_fvg_journal_entries',color:'#ff4d6d',tab:-13,cfg:'asiafvg'}
 ];
 const DISC_NOTE_KEY='discipline_notes';
 
@@ -42,6 +43,13 @@ function discNormalize(s,e){
 function discPeriodRange(){
   const now=new Date(Date.now()+5*3600000); // Pakistan time
   const today=now.toISOString().slice(0,10);
+  if(discPeriod==='m3'){
+    const d=new Date(now); d.setUTCMonth(d.getUTCMonth()-3); d.setUTCDate(d.getUTCDate()+1);
+    const from3=d.toISOString().slice(0,10);
+    return {from:from3,today,label:'Last 3 Months',
+            noteKey:'m3-'+today.slice(0,7),
+            daysElapsed:Math.round((Date.parse(today)-Date.parse(from3))/86400000)+1};
+  }
   if(discPeriod==='month'){
     return {from:today.slice(0,7)+'-01',today,label:'Is Mahine',
             noteKey:'month-'+today.slice(0,7),daysElapsed:now.getUTCDate()};
@@ -52,7 +60,7 @@ function discPeriodRange(){
   return {from,today,label:'Is Hafte',noteKey:'week-'+from,daysElapsed:dow+1};
 }
 
-function discSetPeriod(p){ discPeriod=p; renderDiscipline(); }
+function discSetPeriod(p){ discPeriod=p; discShowAll=false; renderDiscipline(); }
 
 function discSaveNote(){
   const r=discPeriodRange();
@@ -60,6 +68,13 @@ function discSaveNote(){
   notes[r.noteKey]=document.getElementById('disc-note').value;
   localStorage.setItem(DISC_NOTE_KEY,JSON.stringify(notes));
   if(typeof toast==='function') toast('Seekh save ho gayi.');
+}
+
+function discFmtDate(iso){
+  if(!iso) return '—';
+  const m=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+  const p=iso.split('-');
+  return Number(p[2])+' '+m[Number(p[1])-1]+' '+p[0];
 }
 
 function renderDiscipline(){
@@ -70,8 +85,8 @@ function renderDiscipline(){
     const arr=discLoad(s.key).map(e=>discNormalize(s,e)).filter(inPeriod);
     const full=arr.filter(e=>e.items.every(i=>i.ok));
     const breaks=arr.filter(e=>e.entry&&!e.items.every(i=>i.ok));
-    const clean=arr.length-breaks.length; // no-trade ya checklist poori par entry
-    return {...s,arr,total:arr.length,full:full.length,breaks,
+    const clean=arr.length-breaks.length;
+    return {...s,arr,total:arr.length,full:full.length,breaks,clean,
       noTrade:arr.filter(e=>!e.entry).length,
       score:arr.length?Math.round(clean/arr.length*100):null,
       checkPct:arr.length?Math.round(full.length/arr.length*100):null};
@@ -80,130 +95,127 @@ function renderDiscipline(){
   const tot=data.reduce((a,d)=>({total:a.total+d.total,full:a.full+d.full,
     breaks:a.breaks+d.breaks.length,noTrade:a.noTrade+d.noTrade}),
     {total:0,full:0,breaks:0,noTrade:0});
-  const overallScore=tot.total?Math.round((tot.total-tot.breaks)/tot.total*100):null;
-  const overallCheck=tot.total?Math.round(tot.full/tot.total*100):null;
+  const followed=tot.total-tot.breaks;
+  const overallScore=tot.total?Math.round(followed/tot.total*100):null;
+  const pctOf=n=>tot.total?Math.round(n/tot.total*100):0;
   const journalDays=new Set(data.flatMap(d=>d.arr.map(e=>e.date))).size;
-  const worst=data.filter(d=>d.breaks.length).sort((a,b)=>b.breaks.length-a.breaks.length)[0];
+  const journalPct=r.daysElapsed?Math.min(100,Math.round(journalDays/r.daysElapsed*100)):0;
 
-  // Avoid karo: entry par jo lazmi item sab se zyada miss hua
-  const missCount={};
+  // Most repeated mistake: entry par jo lazmi item sab se zyada miss hua
+  const missMap={};
   for(const d of data) for(const e of d.breaks)
     for(const i of e.items) if(!i.ok){
-      const k=d.icon+' '+d.name+' — "'+i.label+'"';
-      missCount[k]=(missCount[k]||0)+1;
+      const k=d.name+'|'+i.label;
+      if(!missMap[k]) missMap[k]={strat:d,label:i.label,count:0};
+      missMap[k].count++;
     }
-  const avoid=Object.entries(missCount).sort((a,b)=>b[1]-a[1]);
+  const avoid=Object.values(missMap).sort((a,b)=>b.count-a.count);
+  const topMistake=avoid[0]||null;
 
   const breakList=data.flatMap(d=>d.breaks.map(e=>({strat:d,...e})))
     .sort((a,b)=>b.date.localeCompare(a.date));
-  const noteList=data.flatMap(d=>d.arr.filter(e=>e.notes&&e.notes.trim())
-    .map(e=>({strat:d,...e}))).sort((a,b)=>b.date.localeCompare(a.date));
+  const shownBreaks=discShowAll?breakList:breakList.slice(0,6);
 
   let savedNote='';
   try{ savedNote=(JSON.parse(localStorage.getItem(DISC_NOTE_KEY))||{})[r.noteKey]||''; }catch(e){ savedNote=''; }
 
-  const scoreColor=v=>v===null?'var(--text3)':v>=80?'var(--green)':v>=50?'var(--gold2)':'var(--red)';
-  const css='<style>'
-    +'.disc-toggle{display:flex;gap:8px;margin:14px 0;}'
-    +'.disc-toggle button{flex:1;padding:11px;border-radius:10px;border:1px solid var(--border2);background:var(--s2);color:var(--text2);font-size:13px;font-weight:700;cursor:pointer;font-family:var(--sans);}'
-    +'.disc-toggle button.on{background:var(--gold-dim);border-color:rgba(245,166,35,.55);color:var(--gold2);}'
-    +'.disc-hero{background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid var(--border2);border-radius:14px;padding:18px;text-align:center;margin:14px 0;position:relative;overflow:hidden;}'
-    +'.disc-hero:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--gold),transparent);}'
-    +'.disc-score{font-size:52px;font-weight:800;font-family:var(--mono);line-height:1.05;}'
-    +'.disc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0;}'
-    +'.disc-card{position:relative;background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid var(--border2);border-radius:14px;padding:16px;overflow:hidden;cursor:pointer;transition:transform .18s ease,border-color .18s ease;}'
-    +'.disc-card:hover{transform:translateY(-3px);border-color:var(--c);}'
-    +'.disc-card:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--c),transparent);}'
-    +'.disc-name{font-size:14px;font-weight:700;color:var(--text);line-height:1.35;}'
-    +'.disc-big{font-size:36px;font-weight:800;font-family:var(--mono);line-height:1.1;margin-top:6px;}'
-    +'.disc-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);}'
-    +'.disc-bar{height:8px;border-radius:99px;background:var(--s3);overflow:hidden;margin:10px 0 4px;}'
-    +'.disc-bar>div{height:100%;border-radius:99px;transition:width .5s ease;}'
-    +'.disc-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center;}'
-    +'.disc-num{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;padding:7px 2px;}'
-    +'.disc-num b{display:block;font-size:15px;font-family:var(--mono);color:var(--text);}'
-    +'.disc-num span{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);}'
-    +'.disc-sec{background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid var(--border2);border-radius:14px;padding:16px;margin:14px 0;}'
-    +'.disc-row{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 10px;border-radius:9px;background:rgba(255,255,255,.03);border:1px solid var(--border);margin:7px 0;font-size:12.5px;color:var(--text2);}'
-    +'.disc-row b{font-family:var(--mono);color:var(--red);white-space:nowrap;}'
-    +'.disc-empty{font-size:12.5px;color:var(--text3);margin:8px 0;}'
-    +'@media(max-width:560px){.disc-grid{grid-template-columns:1fr;}}'
-    +'</style>';
+  const grade=overallScore===null?'No Data':overallScore>=80?'Excellent':overallScore>=65?'Good':overallScore>=50?'Average':'Weak';
+  const ringC=2*Math.PI*74;
+  const ringOff=ringC-(ringC*(overallScore||0)/100);
+  const ringColor=overallScore===null?'#2a3a5f':overallScore>=65?'#22e58a':overallScore>=50?'#f5b301':'#ff4d6d';
 
-  let html=css;
-  html+='<div class="month-hero"><div><div class="mh-title">Discipline Test</div>'
-      +'<div class="mh-month">🎯 Rules Follow ya Break?</div>'
-      +'<div class="mh-sub">'+r.label+' · '+r.from+' se '+r.today+' tak · <span>data journal se khud aata hai</span></div></div>'
-      +'<div class="mh-balance"><div class="mh-bal-lbl">Discipline Score</div>'
-      +'<div class="mh-bal-val" style="color:'+scoreColor(overallScore)+'">'+(overallScore===null?'—':overallScore+'%')+'</div>'
-      +'<div class="mh-bal-delta" style="color:var(--text2)">'+tot.breaks+' rule break</div></div></div>';
+  const toggle='<div class="dx-toggle">'
+    +'<button class="'+(discPeriod==='week'?'on':'')+'" onclick="discSetPeriod(\'week\')">Weekly</button>'
+    +'<button class="'+(discPeriod==='month'?'on':'')+'" onclick="discSetPeriod(\'month\')">Monthly</button></div>';
 
-  html+='<div class="disc-toggle">'
-    +'<button class="'+(discPeriod==='week'?'on':'')+'" onclick="discSetPeriod(\'week\')">📅 Weekly</button>'
-    +'<button class="'+(discPeriod==='month'?'on':'')+'" onclick="discSetPeriod(\'month\')">🗓️ Monthly</button>'
-    +'</div>';
+  let html='';
+  // Golden banner
+  html+='<section class="dx-banner"><div class="dx-shield">🛡️</div>'
+    +'<div class="dx-banner-txt"><h1>Discipline Test</h1>'
+    +'<p>Track your discipline. Fix your mistakes. Stay consistent.</p>'
+    +'<small>'+r.label+' · '+discFmtDate(r.from)+' → '+discFmtDate(r.today)+' · data journal se auto aata hai</small></div>'
+    +toggle+'</section>';
 
-  if(!tot.total){
-    html+='<div class="disc-sec"><div class="disc-empty">'+r.label+' abhi koi setup journal me nahi likha. '
-      +'Setup likho ge to discipline score khud ban jayega — checklist poori tick karo, '
-      +'confirmation ke baghair entry mat lo, aur jo setup chhoro wo bhi No Trade likho.</div></div>';
+  // Score card + right stack
+  html+='<div class="dx-top">'
+    +'<div class="dx-panel dx-score-card"><div class="dx-panel-h"><span>📊 Discipline Score</span></div>'
+    +'<div class="dx-ring-wrap"><svg width="176" height="176" viewBox="0 0 176 176">'
+    +'<circle cx="88" cy="88" r="74" fill="none" stroke="#16233f" stroke-width="14"/>'
+    +'<circle cx="88" cy="88" r="74" fill="none" stroke="'+ringColor+'" stroke-width="14" stroke-linecap="round" '
+    +'stroke-dasharray="'+ringC.toFixed(1)+'" stroke-dashoffset="'+ringOff.toFixed(1)+'" transform="rotate(-90 88 88)" '
+    +'style="filter:drop-shadow(0 0 10px '+ringColor+');transition:stroke-dashoffset .6s ease"/></svg>'
+    +'<div class="dx-ring-txt"><b>'+(overallScore===null?'—':overallScore+'<small>%</small>')+'</b>'
+    +'<span style="color:'+ringColor+'">'+grade+'</span></div></div>'
+    +'<div class="dx-followed"><span>Rules Followed</span><b>'+followed+' / '+tot.total+'</b></div>'
+    +'<div class="dx-target">🏆 Target: 80%+</div></div>'
+
+    +'<div class="dx-right"><div class="dx-mini-row">'
+    +'<div class="dx-mini" style="--c:#22e58a"><div class="dx-mini-ico">✅</div><div><span>Checklist Done</span><b>'+tot.full+' / '+tot.total+'</b><em>'+pctOf(tot.full)+'%</em></div></div>'
+    +'<div class="dx-mini" style="--c:#ff4d6d"><div class="dx-mini-ico">❌</div><div><span>Rule Breaks</span><b>'+tot.breaks+'</b><em>'+pctOf(tot.breaks)+'%</em></div></div>'
+    +'<div class="dx-mini" style="--c:#9fb0cc"><div class="dx-mini-ico">🚫</div><div><span>No-Trade Setups</span><b>'+tot.noTrade+'</b><em>'+pctOf(tot.noTrade)+'%</em></div></div>'
+    +'<div class="dx-mini" style="--c:#3d9bff"><div class="dx-mini-ico">📅</div><div><span>Journal Days</span><b>'+journalDays+' / '+r.daysElapsed+'</b><em>'+journalPct+'%</em></div></div>'
+    +'</div>'
+
+    +'<div class="dx-panel"><div class="dx-panel-h"><span>⭐ Strategy Discipline</span></div>'
+    +'<div class="dx-strat-row">'+data.map(d=>
+      '<div class="dx-strat" style="--c:'+d.color+'" onclick="goTo('+d.tab+')" title="Journal kholo">'
+      +'<div class="dx-strat-nm">'+d.icon+' '+discEsc(d.short)+'</div>'
+      +'<div class="dx-strat-pct">'+(d.score===null?'—':d.score+'%')+'</div>'
+      +'<div class="dx-strat-sub">'+d.clean+' / '+d.total+'</div>'
+      +'<div class="nx-bar"><div style="width:'+(d.score||0)+'%"></div></div></div>').join('')
+    +'</div></div></div></div>';
+
+  // Bottom 3 panels
+  html+='<div class="dx-bottom">'
+    +'<div class="dx-panel dx-mistake"><div class="dx-panel-h"><span>⚠️ Most Repeated Mistake</span>'
+    +(avoid.length>1?'<button class="dx-viewall" onclick="discShowAll=true;renderDiscipline()">View All</button>':'')+'</div>';
+  if(!topMistake){
+    html+='<div class="dx-empty">✅ Is period me koi rule break nahi hua.<br>Setup likho ge to galti yahan khud nazar aayegi.</div>';
   } else {
-    // Bara score + summary cards
-    html+='<div class="disc-hero"><div class="disc-score" style="color:'+scoreColor(overallScore)+'">'+overallScore+'%</div>'
-      +'<div class="disc-lbl">Discipline Score — '+r.label+'</div>'
-      +'<div class="disc-bar" style="max-width:420px;margin:12px auto 4px;"><div style="width:'+overallScore+'%;background:'+scoreColor(overallScore)+';"></div></div>'
-      +'<div style="font-size:12px;color:var(--text2);margin-top:8px;">'+tot.total+' setups me se '+(tot.total-tot.breaks)+' rules ke hisab se, '
-      +tot.breaks+' rule break'+(worst?' · sab se zyada break: <strong style="color:var(--text)">'+worst.icon+' '+discEsc(worst.name)+'</strong> ('+worst.breaks.length+')':'')+'</div></div>';
-
-    html+='<div class="stats-row">'
-      +'<div class="scard gold"><div class="sc-lbl">Checklist Poori</div><div class="sc-val gold">'+(overallCheck===null?'—':overallCheck+'%')+'</div></div>'
-      +'<div class="scard red"><div class="sc-lbl">Rule Break</div><div class="sc-val red">'+tot.breaks+'</div></div>'
-      +'<div class="scard green"><div class="sc-lbl">No-Trade Setups</div><div class="sc-val green">'+tot.noTrade+'</div></div>'
-      +'<div class="scard blue"><div class="sc-lbl">Journal Ke Din</div><div class="sc-val blue">'+journalDays+' / '+r.daysElapsed+'</div></div>'
-      +'</div>';
-
-    // Har strategy ka discipline card
-    html+='<div class="disc-grid">'+data.map(d=>
-      '<div class="disc-card" style="--c:'+d.color+'" onclick="goTo('+d.tab+')" title="Journal kholo">'
-      +'<div class="disc-name">'+d.icon+' '+discEsc(d.name)+'</div>'
-      +'<div class="disc-big" style="color:'+scoreColor(d.score)+'">'+(d.score===null?'—':d.score+'%')+'</div>'
-      +'<div class="disc-lbl">Discipline Score</div>'
-      +'<div class="disc-bar"><div style="width:'+(d.score||0)+'%;background:'+scoreColor(d.score)+';"></div></div>'
-      +'<div class="disc-nums">'
-      +'<div class="disc-num"><b>'+d.total+'</b><span>Setups</span></div>'
-      +'<div class="disc-num"><b style="color:'+(d.breaks.length?'var(--red)':'var(--text)')+'">'+d.breaks.length+'</b><span>Rule Break</span></div>'
-      +'<div class="disc-num"><b>'+(d.checkPct===null?'—':d.checkPct+'%')+'</b><span>Checklist</span></div>'
-      +'</div></div>').join('')+'</div>';
-
-    // Avoid karo
-    html+='<div class="disc-sec"><div class="section-title" style="margin:0 0 6px;">🚫 Avoid Karo — Sab Se Zyada Repeat Galti</div>';
-    if(!avoid.length) html+='<div class="disc-empty">Is period me koi rule break nahi hua. Aise hi chalte raho. ✅</div>';
-    else html+=avoid.map(([k,n])=>'<div class="disc-row"><span>'+discEsc(k)+' ke baghair entry</span><b>'+n+' dafa</b></div>').join('');
-    html+='</div>';
-
-    // Rule break list
-    html+='<div class="disc-sec"><div class="section-title" style="margin:0 0 6px;">⚠️ Rule Break Wali Entries</div>';
-    if(!breakList.length) html+='<div class="disc-empty">Koi entry rules tor kar nahi li gayi.</div>';
-    else html+=breakList.map(e=>'<div class="disc-row"><span><strong style="color:var(--text)">'+discEsc(e.date)+'</strong> · '
-      +e.strat.icon+' '+discEsc(e.strat.name)+' · miss: '
-      +e.items.filter(i=>!i.ok).map(i=>discEsc(i.label)).join(', ')
-      +(e.result?' · '+discEsc(e.result):'')+'</span></div>').join('');
-    html+='</div>';
-
-    // Notes se galtiyan/seekh
-    html+='<div class="disc-sec"><div class="section-title" style="margin:0 0 6px;">📝 Notes Me Likhi Galtiyan / Seekh</div>';
-    if(!noteList.length) html+='<div class="disc-empty">Is period ki entries me koi note nahi likha. Setup save karte waqt note likha karo — galti wahi se pakri jati hai.</div>';
-    else html+=noteList.map(e=>'<div class="disc-row"><span><strong style="color:var(--text)">'+discEsc(e.date)+'</strong> · '
-      +e.strat.icon+' '+discEsc(e.strat.name)+' — '+discEsc(e.notes)+'</span></div>').join('');
-    html+='</div>';
+    html+='<div class="dx-mistake-body"><div class="dx-mistake-ico">🚫</div><div>'
+      +'<div class="dx-mistake-nm">'+discEsc(topMistake.label)+' miss kiya</div>'
+      +'<div class="dx-mistake-sub">'+topMistake.strat.icon+' '+discEsc(topMistake.strat.short)
+      +' · Happened '+topMistake.count+' time'+(topMistake.count>1?'s':'')
+      +' ('+(tot.breaks?Math.round(topMistake.count/tot.breaks*100):0)+'%)</div>'
+      +'<p>“'+discEsc(topMistake.label)+'” ke baghair entry mat lo — pehle checklist poori karo, phir trade.</p>'
+      +'</div></div>';
+    if(discShowAll&&avoid.length>1){
+      html+=avoid.slice(1).map(m=>'<div class="dx-row"><span>'+m.strat.icon+' '+discEsc(m.strat.short)+' — “'+discEsc(m.label)+'” miss</span><b>'+m.count+' dafa</b></div>').join('');
+    }
   }
+  html+='</div>'
 
-  // Seekh note box
-  html+='<div class="disc-sec"><div class="section-title" style="margin:0 0 6px;">✍️ '+(discPeriod==='week'?'Is Hafte':'Is Mahine')+' Ki Seekh</div>'
-    +'<div class="fg"><label>Galti kahan hui, agle '+(discPeriod==='week'?'hafte':'mahine')+' kya avoid karna hai</label>'
-    +'<textarea id="disc-note" rows="3" style="width:100%;box-sizing:border-box;background:var(--s3);border:1px solid var(--border2);border-radius:8px;color:var(--text);padding:10px;font-size:13px;font-family:var(--sans);resize:vertical;" '
-    +'placeholder="Maslan: TBS ke baghair entry li, agli dafa confirmation ka wait karunga...">'+discEsc(savedNote)+'</textarea></div>'
-    +'<div class="form-actions"><button class="btn btn-gold" onclick="discSaveNote()">Seekh Save Karo</button></div>'
+    +'<div class="dx-panel"><div class="dx-panel-h"><span>📋 Rule Break Entries</span>'
+    +(breakList.length>6?'<button class="dx-viewall" onclick="discShowAll=!discShowAll;renderDiscipline()">'+(discShowAll?'Kam Dikhao':'View All →')+'</button>':'')+'</div>';
+  if(!breakList.length){
+    html+='<div class="dx-empty">Koi entry rules tor kar nahi li gayi. ✅</div>';
+  } else {
+    html+='<table class="dx-table"><thead><tr><th>Date</th><th>Strategy</th><th>Missed Rule</th></tr></thead><tbody>'
+      +shownBreaks.map(e=>'<tr><td>'+discFmtDate(e.date)+'</td>'
+        +'<td style="color:'+e.strat.color+';font-weight:700">'+discEsc(e.strat.short)+'</td>'
+        +'<td><span class="dx-miss">⛔ '+e.items.filter(i=>!i.ok).map(i=>discEsc(i.label)).join(', ')+'</span></td></tr>').join('')
+      +'</tbody></table>';
+  }
+  html+='</div>'
+
+    +'<div class="dx-panel"><div class="dx-panel-h"><span>💡 Notes &amp; Learnings</span>'
+    +'<button class="dx-viewall" onclick="document.getElementById(\'disc-note\').focus()">Edit</button></div>'
+    +(savedNote?'<div class="dx-quote">“ '+discEsc(savedNote)+' ”<span>— Hassan Raza</span></div>'
+               :'<div class="dx-empty" style="text-align:left;padding:6px 0">Is period ki seekh abhi nahi likhi.</div>')
+    +'<textarea id="disc-note" rows="3" class="dx-note" placeholder="Galti kahan hui, aage kya avoid karna hai...">'+discEsc(savedNote)+'</textarea>'
+    +'<button class="btn btn-gold" style="margin-top:10px" onclick="discSaveNote()">Seekh Save Karo</button>'
+    +'</div></div>';
+
+  // View options + bottom banner
+  html+='<div class="dx-foot">'
+    +'<div class="dx-panel dx-view"><div class="dx-panel-h"><span>📅 View Options</span></div><div class="dx-view-btns">'
+    +'<button class="'+(discPeriod==='week'?'on':'')+'" onclick="discSetPeriod(\'week\')">This Week</button>'
+    +'<button class="'+(discPeriod==='month'?'on':'')+'" onclick="discSetPeriod(\'month\')">This Month</button>'
+    +'<button class="'+(discPeriod==='m3'?'on':'')+'" onclick="discSetPeriod(\'m3\')">Last 3 Months</button>'
+    +'</div></div>'
+    +'<div class="dx-motivate"><div class="dx-motivate-ico">🎯</div><div>'
+    +'<b>Be Disciplined. Trade Like a Professional.</b>'
+    +'<span>Small improvements make a big difference.</span></div><div class="dx-motivate-arrow">📈</div></div>'
     +'</div>';
 
   document.getElementById('mainContent').innerHTML=html;
