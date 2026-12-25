@@ -42,31 +42,109 @@ async function ftDelete(id){if(!confirm('Delete forward record?'))return;try{app
 function ftTable(rows){return '<div class="ov-card" style="overflow:auto"><table style="min-width:820px;width:100%;text-align:left"><thead><tr>'+['Date / ID','Model','Side','Result','Entry / SL / TP','Exit','R','Pips','Time (PKT) / duration','Est. USD','Actions'].map(x=>'<th style="padding:8px">'+x+'</th>').join('')+'</tr></thead><tbody>'+[...rows].sort((a,b)=>b.id-a.id).map(t=>{const x=FT.details(t);return '<tr>'+[t.trade_date+' #'+t.id,t.model,t.direction,t.status==='Closed'&&x.r!==null?(x.r>0?'Win':x.r<0?'Loss':'BE'):t.status,[t.entry_price,t.sl,t.tp].map(z=>ftFmt(z)).join(' / '),ftFmt(t.exit_price),ftFmt(x.r,3),ftFmt(x.pips),[t.entry_at,t.exit_at].filter(Boolean).map(z=>z.replace('T',' ')).join(' → ')+' · '+JC.formatDuration(x.minutes),ftMoney(x.estimatedPnlUSD)].map(z=>'<td style="padding:8px;border-top:1px solid var(--border)">'+E(z)+'</td>').join('')+'<td><button class="btn btn-ghost" onclick="ftEditRow('+t.id+')">Edit</button> <button class="btn btn-ghost" onclick="ftDelete('+t.id+')">Delete</button></td></tr>';}).join('')+'</tbody></table>'+(rows.length?'':'<p class="muted">No records yet.</p>')+'</div>';}
 async function ftSaveReview(){const [start,end]=ftPeriodDates(),review={strategy:ftStrategy,period:ftPeriod,start,end,notes:fval('ft-review'),improvements:fval('ft-improve'),updated_at:new Date().toISOString()};try{applyLocal(await Store.mutate(s=>{s.forwardReviews=s.forwardReviews.filter(x=>!(x.strategy===ftStrategy&&x.period===ftPeriod&&x.start===start));s.forwardReviews.push(review);}));renderForward();toast('Review saved.');}catch(e){toast(e.message,'error');}}
 
-// ── SAB STRATEGIES KE JOURNAL STATS ───────────────────────
+// ── SAB STRATEGIES — PREMIUM DASHBOARD ────────────────────
 // Data har strategy tab ke apne localStorage journal se aata hai.
 function ftJournalStats(){
   const strats=[
-    ['🐢 CRT','crt_journal_entries'],
-    ['🌙 Midnight Range Breakout','midnight_journal_entries'],
-    ['🌅 Morning Range Breakout','morning_journal_entries'],
-    ['📐 MS Fib 0.618 + FVG','msfib_journal_entries'],
-    ['🌏 Asia Session FVG','asia_fvg_journal_entries']
+    {name:'CRT',icon:'🐢',key:'crt_journal_entries',color:'#22d47a'},
+    {name:'Midnight Range Breakout',icon:'🌙',key:'midnight_journal_entries',color:'#a78bfa'},
+    {name:'Morning Range Breakout',icon:'🌅',key:'morning_journal_entries',color:'#f5a623'},
+    {name:'MS Fib 0.618 + FVG',icon:'📐',key:'msfib_journal_entries',color:'#4f8ef7'},
+    {name:'Asia Session FVG',icon:'🌏',key:'asia_fvg_journal_entries',color:'#ff7ab6'}
   ];
-  const rows=strats.map(([name,key])=>{
-    let arr=[]; try{ arr=JSON.parse(localStorage.getItem(key))||[]; }catch(e){ arr=[]; }
-    const trades=arr.filter(e=>e.result!=='No Trade');
-    const wins=trades.filter(e=>e.result==='TP1 Hit'||e.result==='TP2 Hit').length;
-    const losses=trades.filter(e=>e.result==='SL Hit').length;
+  const isWin=e=>e.result==='TP1 Hit'||e.result==='TP2 Hit';
+  const isLoss=e=>e.result==='SL Hit';
+  // Quality: CRT me A+ TBS flag; baaki me poori checklist tick ho to quality setup.
+  const isQuality=(s,e)=> s.key==='crt_journal_entries' ? !!e.aPlus
+    : (Array.isArray(e.checks)&&e.checks.length>0&&e.checks.every(Boolean));
+  // Aaj ki tareekh Pakistan time me
+  const now=new Date(Date.now()+5*3600000);
+  const today=now.toISOString().slice(0,10);
+  const dow=(now.getUTCDay()+6)%7; // Monday=0
+  const monday=new Date(now); monday.setUTCDate(now.getUTCDate()-dow);
+  const weekStart=monday.toISOString().slice(0,10);
+  const monthStart=today.slice(0,7)+'-01';
+  const data=strats.map(s=>{
+    let arr=[]; try{ arr=JSON.parse(localStorage.getItem(s.key))||[]; }catch(e){ arr=[]; }
+    const trades=arr.filter(e=>e.result&&e.result!=='No Trade');
+    const wins=trades.filter(isWin).length, losses=trades.filter(isLoss).length;
     const be=trades.filter(e=>e.result==='Breakeven').length;
     const decided=wins+losses;
-    const wr=decided?Math.round(wins/decided*100)+'%':'—';
-    return '<tr>'+[name,arr.length,trades.length,wins,losses,be,wr].map(z=>'<td style="padding:8px;border-top:1px solid var(--border)">'+E(z)+'</td>').join('')+'</tr>';
+    const wr=decided?Math.round(wins/decided*100):null;
+    const quality=arr.filter(e=>isQuality(s,e)).length;
+    const period=from=>{const p=arr.filter(e=>e.date&&e.date>=from&&e.date<=today);
+      const w=p.filter(isWin).length,l=p.filter(isLoss).length;
+      return {wins:w,wr:(w+l)?w/(w+l):0};};
+    return {...s,arr,setups:arr.length,trades:trades.length,wins,losses,be,wr,quality,
+      week:period(weekStart),month:period(monthStart)};
+  });
+  // Crown: sab se zyada wins; barabar hon to zyada win rate; phir bhi barabar to dono.
+  const crownKeys=field=>{
+    const max=Math.max(...data.map(d=>d[field].wins));
+    if(max<=0) return [];
+    const top=data.filter(d=>d[field].wins===max);
+    const bestWr=Math.max(...top.map(d=>d[field].wr));
+    return top.filter(d=>d[field].wr===bestWr).map(d=>d.key);
+  };
+  const weekCrowns=crownKeys('week'), monthCrowns=crownKeys('month');
+  const maxSetups=Math.max(1,...data.map(d=>d.setups));
+  const css='<style>'
+    +'.ftd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:14px;margin:14px 0;}'
+    +'.ftd-card{position:relative;background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid var(--border2);border-radius:14px;padding:16px;overflow:hidden;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;}'
+    +'.ftd-card:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 10px 28px rgba(0,0,0,.45);}'
+    +'.ftd-card:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--c),transparent);}'
+    +'.ftd-crown{position:absolute;top:10px;right:12px;font-size:22px;filter:drop-shadow(0 2px 6px rgba(245,166,35,.55));}'
+    +'.ftd-name{font-size:14px;font-weight:700;color:var(--text);padding-right:34px;line-height:1.35;}'
+    +'.ftd-badges{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px;min-height:20px;}'
+    +'.ftd-badge{font-size:10px;font-weight:700;letter-spacing:.4px;text-transform:uppercase;padding:3px 8px;border-radius:99px;background:var(--gold-dim);color:var(--gold2);border:1px solid rgba(245,166,35,.4);}'
+    +'.ftd-wr{font-size:38px;font-weight:800;font-family:var(--mono);color:var(--c);line-height:1.1;margin:6px 0 0;}'
+    +'.ftd-wr-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);}'
+    +'.ftd-bar{height:8px;border-radius:99px;background:var(--s3);overflow:hidden;margin:10px 0 4px;}'
+    +'.ftd-bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),var(--gold2));transition:width .5s ease;}'
+    +'.ftd-wl{display:flex;height:8px;border-radius:99px;overflow:hidden;background:var(--s3);margin:8px 0 4px;}'
+    +'.ftd-wl .w{background:var(--green);}.ftd-wl .l{background:var(--red);}.ftd-wl .b{background:var(--text3);}'
+    +'.ftd-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px;text-align:center;}'
+    +'.ftd-num{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;padding:7px 2px;}'
+    +'.ftd-num b{display:block;font-size:15px;font-family:var(--mono);color:var(--text);}'
+    +'.ftd-num span{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);}'
+    +'.ftd-quality{margin-top:10px;font-size:12px;color:var(--gold2);}'
+    +'.ftd-chart{background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid var(--border2);border-radius:14px;padding:16px;margin:14px 0;}'
+    +'.ftd-row{display:grid;grid-template-columns:minmax(110px,180px) 1fr 34px;align-items:center;gap:10px;margin:9px 0;font-size:12px;color:var(--text2);}'
+    +'.ftd-row .ftd-bar{margin:0;}'
+    +'@media(max-width:560px){.ftd-grid{grid-template-columns:1fr;}.ftd-row{grid-template-columns:96px 1fr 30px;}}'
+    +'</style>';
+  const cards=data.map(d=>{
+    const badges=[weekCrowns.includes(d.key)?'<span class="ftd-badge">👑 Weekly Best</span>':'',
+      monthCrowns.includes(d.key)?'<span class="ftd-badge">👑 Monthly Best</span>':''].join('');
+    const crown=(weekCrowns.includes(d.key)||monthCrowns.includes(d.key))?'<div class="ftd-crown">👑</div>':'';
+    const wlTotal=Math.max(1,d.wins+d.losses+d.be);
+    return '<div class="ftd-card" style="--c:'+d.color+'">'+crown
+      +'<div class="ftd-name">'+d.icon+' '+E(d.name)+'</div>'
+      +'<div class="ftd-badges">'+badges+'</div>'
+      +'<div class="ftd-wr">'+(d.wr==null?'—':d.wr+'%')+'</div><div class="ftd-wr-lbl">Win Rate</div>'
+      +'<div class="ftd-bar"><div style="width:'+(d.wr||0)+'%"></div></div>'
+      +'<div class="ftd-wl" title="Wins / Losses / Breakeven">'
+      +'<div class="w" style="width:'+(d.wins/wlTotal*100)+'%"></div>'
+      +'<div class="l" style="width:'+(d.losses/wlTotal*100)+'%"></div>'
+      +'<div class="b" style="width:'+(d.be/wlTotal*100)+'%"></div></div>'
+      +'<div class="ftd-wr-lbl">Wins '+d.wins+' · Losses '+d.losses+' · BE '+d.be+'</div>'
+      +'<div class="ftd-nums">'
+      +'<div class="ftd-num"><b>'+d.setups+'</b><span>Setups</span></div>'
+      +'<div class="ftd-num"><b>'+d.trades+'</b><span>Trades</span></div>'
+      +'<div class="ftd-num"><b>'+d.quality+'</b><span>⭐ Quality</span></div>'
+      +'</div></div>';
   }).join('');
-  return '<div class="section-title">Sab Strategies — Journal Stats</div>'
-    +'<div class="ov-card" style="overflow:auto"><table style="min-width:640px;width:100%;text-align:left">'
-    +'<thead><tr>'+['Strategy','Total Setups','Trades Liye','Wins','Losses','Breakeven','Win Rate'].map(x=>'<th style="padding:8px">'+x+'</th>').join('')+'</tr></thead>'
-    +'<tbody>'+rows+'</tbody></table>'
-    +'<p class="muted">Ye numbers har strategy tab ke apne journal se aate hain. Win rate sirf win/loss par hai, breakeven aur no-trade shamil nahi.</p></div>';
+  const chart='<div class="ftd-chart"><div class="section-title" style="margin:0 0 6px;">📊 Setups har strategy ke</div>'
+    +data.map(d=>'<div class="ftd-row"><span>'+d.icon+' '+E(d.name)+'</span>'
+      +'<div class="ftd-bar" style="--c:'+d.color+'"><div style="width:'+(d.setups/maxSetups*100)+'%"></div></div>'
+      +'<b style="font-family:var(--mono);color:var(--text);text-align:right;">'+d.setups+'</b></div>').join('')
+    +'</div>';
+  const crownNote=(weekCrowns.length||monthCrowns.length)
+    ? '<p class="muted">👑 Crown us strategy ko milta hai jis ke is hafte / is mahine sab se zyada wins hon. Barabar hon to zyada win rate wala jeet-ta hai.</p>'
+    : '<p class="muted">👑 Abhi koi best performer nahi — is hafte aur is mahine abhi koi win record nahi hua. Pehla win aate hi crown lag jayega.</p>';
+  return css+'<div class="section-title">🏆 Sab Strategies — Forward Testing Dashboard</div>'
+    +'<div class="ftd-grid">'+cards+'</div>'+chart+crownNote
+    +'<p class="muted">Ye numbers har strategy tab ke apne journal se auto aate hain. Win rate sirf win/loss par hai, breakeven aur no-trade shamil nahi. ⭐ Quality = CRT me A+ TBS, baaki strategies me poori checklist wale setups.</p>';
 }
 function renderForward(){
   // Purana Forward Testing content hata diya gaya hai (Hassan ki marzi).
