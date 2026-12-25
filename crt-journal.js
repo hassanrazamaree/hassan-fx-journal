@@ -29,6 +29,7 @@ function crtCheck(label,id,checked){
 }
 
 function renderCRT(){
+  document.querySelectorAll('#monthNav .demo-tab').forEach(b=>b.remove());
   const arr=crtLoad().slice().sort((a,b)=>b.id-a.id);
   const s=crtStats(arr);
   const today=new Date().toISOString().slice(0,10);
