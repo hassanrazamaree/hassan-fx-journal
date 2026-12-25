@@ -20,7 +20,20 @@ const STRAT_CONFIG={
   },
   morning:{
     name:'Morning Range Breakout', icon:'🌅',
-    storageKey:'morning_journal_entries'
+    storageKey:'morning_journal_entries',
+    rules:[
+      '🥇 <strong style="color:var(--text)">Market:</strong> XAUUSD · Pakistan time (UTC+5).',
+      '📏 <strong style="color:var(--text)">Range:</strong> Subah 9 AM – 12 PM, H1 ki 3 candles (9–10, 10–11, 11–12). Range High = teeno ka highest high, Range Low = lowest low.',
+      '💥 <strong style="color:var(--text)">Breakout:</strong> M15 candle ka close range ke bahar ho. Sirf wick breakout valid nahi.',
+      '🎯 <strong style="color:var(--text)">Entry:</strong> Breakout ke baad directional FVG bane, retest ka wait karo. Retest ke baghair entry nahi.',
+      '🔀 <strong style="color:var(--text)">Entry models:</strong> A = FVG boundary limit · B = FVG midpoint limit · C = FVG touch + rejection/engulfing confirmation.',
+      '🛑 <strong style="color:var(--text)">SL:</strong> FVG ke beyond + $2 buffer. Max SL distance $20 — zyada ho to trade skip.',
+      '🏆 <strong style="color:var(--text)">TP:</strong> 1:3 RR.',
+      '📊 <strong style="color:var(--text)">Testing:</strong> 100 trades target · roz max 3 trades · daily loss limit 3% · A+ setups only · weekly + monthly review.',
+      '⚠️ <strong style="color:var(--text)">Note:</strong> Morning aur Midnight alag setups hain, mix nahi karne.'
+    ],
+    checklist:['Range mark kiya','M15 breakout close','FVG bana','Retest hua','SL $20 ke andar','Entry li'],
+    models:['A — FVG boundary limit','B — FVG midpoint limit','C — FVG touch + confirmation']
   },
   msfib:{
     name:'MS Fib 0.618 + FVG', icon:'📐',
@@ -83,6 +96,7 @@ function renderStrategy(key){
     +'<div class="fg"><label>Session</label><select id="'+p+'session">'+STRAT_SESSIONS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Direction</label><select id="'+p+'dir"><option>Buy</option><option>Sell</option></select></div>'
     +'<div class="fg"><label>Result</label><select id="'+p+'result">'+STRAT_RESULTS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
+    +(cfg.models?'<div class="fg"><label>Entry Model</label><select id="'+p+'model">'+cfg.models.map(x=>'<option>'+x+'</option>').join('')+'</select></div>':'')
     +'</div>'
     +(cfg.checklist?'<div style="margin-top:12px;"><div class="section-title">Checklist</div><div class="form-grid">'
       +cfg.checklist.map((c,i)=>'<label style="display:flex;align-items:center;gap:8px;background:var(--s3);border:1px solid var(--border2);border-radius:7px;padding:8px 10px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox" id="'+p+'c-'+i+'" style="width:16px;height:16px;accent-color:var(--gold);"> '+c+'</label>').join('')
@@ -101,16 +115,18 @@ function renderStrategy(key){
   html+='<div class="trades-wrap"><div class="tw-header"><span class="tw-title">'+cfg.name+' Setups</span>'
       +'<span class="tw-badge">'+arr.length+' entries</span></div><div class="tbl-wrap"><table>'
       +'<thead><tr><th>Date</th><th>Session</th><th>Dir</th>'
+      +(cfg.models?'<th>Model</th>':'')
       +(cfg.checklist?'<th>Checklist</th>':'')
       +'<th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
-    html+='<tr class="empty-row"><td colspan="'+(cfg.checklist?11:10)+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+    html+='<tr class="empty-row"><td colspan="'+(10+(cfg.checklist?1:0)+(cfg.models?1:0))+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
   } else {
     for(const e of arr){
       const rb=e.result==='TP1 Hit'||e.result==='TP2 Hit'?'bw':e.result==='SL Hit'?'bl':e.result==='Breakeven'?'bb':'bo';
       const checks=cfg.checklist?cfg.checklist.map((c,i)=>'<span class="badge '+((e.checks&&e.checks[i])?'bw':'bl')+'" style="margin:1px;">'+((e.checks&&e.checks[i])?'✓':'✕')+' '+c+'</span>').join(''):'';
       html+='<tr><td>'+stratEsc(e.date)+'</td><td>'+stratEsc(e.session)+'</td>'
         +'<td><span class="badge '+(e.dir==='Buy'?'bw':'bl')+'">'+stratEsc(e.dir)+'</span></td>'
+        +(cfg.models?'<td>'+stratEsc(e.model||'—')+'</td>':'')
         +(cfg.checklist?'<td style="white-space:normal;min-width:180px;">'+checks+'</td>':'')
         +'<td class="entry-cell">'+stratEsc(e.entry||'—')+'</td><td class="entry-cell">'+stratEsc(e.sl||'—')+'</td>'
         +'<td class="entry-cell">'+stratEsc(e.tp1||'—')+'</td><td class="entry-cell">'+stratEsc(e.tp2||'—')+'</td>'
@@ -132,6 +148,7 @@ function stratAdd(key){
     id:Date.now(),
     checks:cfg.checklist?cfg.checklist.map((c,i)=>document.getElementById(p+'c-'+i).checked):undefined,
     date:v('date'), session:v('session'), dir:v('dir'), result:v('result'),
+    model:cfg.models?v('model'):undefined,
     entry:v('entry'), sl:v('sl'), tp1:v('tp1'), tp2:v('tp2'),
     notes:v('notes')
   };
