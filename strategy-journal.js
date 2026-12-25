@@ -5,7 +5,18 @@
 const STRAT_CONFIG={
   midnight:{
     name:'Midnight Range Breakout', icon:'🌙',
-    storageKey:'midnight_journal_entries'
+    storageKey:'midnight_journal_entries',
+    rules:[
+      '🥇 <strong style="color:var(--text)">Market:</strong> XAUUSD · Timezone Pakistan (UTC+5).',
+      '📏 <strong style="color:var(--text)">Range:</strong> Raat 1 AM – 4 AM. Range High = in candles ka highest high, Range Low = lowest low.',
+      '🧭 <strong style="color:var(--text)">Bias:</strong> H4 se directional bias lo. M15 par breakout confirmation — candle close range ke bahar ho.',
+      '🎯 <strong style="color:var(--text)">Entry:</strong> Sirf breakout par entry nahi. Breakout → FVG bane → FVG retest → confirmation (M5 rejection ya engulfing) → phir entry.',
+      '🚫 <strong style="color:var(--text)">Retest na mile to trade chase nahi karna.</strong>',
+      '🛑 <strong style="color:var(--text)">SL:</strong> FVG ke paar. Exact SL buffer aur fixed RR abhi tay nahi.',
+      '📊 <strong style="color:var(--text)">Forward testing:</strong> 100 valid trades target. Har setup journal me likho, random/revenge trade nahi, weekly review karo.',
+      '❓ <strong style="color:var(--text)">Abhi tay nahi:</strong> exact SL buffer, fixed RR, max trades per day.'
+    ],
+    checklist:['Range mark kiya','H4 bias match','M15 breakout close','FVG bana','Retest hua','M5 confirmation','Entry li']
   },
   morning:{
     name:'Morning Range Breakout', icon:'🌅',
@@ -60,7 +71,8 @@ function renderStrategy(key){
   // Rules — Hassan baad me batayega
   html+='<div class="add-section"><div class="section-title">'+cfg.name+' Rules</div>'
     +'<ul style="list-style:none;display:grid;gap:7px;font-size:13px;color:var(--text2);line-height:1.5;">'
-    +'<li>📌 <strong style="color:var(--text)">'+cfg.name+':</strong> Rules Hassan baad me batayega.</li>'
+    +(cfg.rules?cfg.rules.map(r=>'<li>'+r+'</li>').join('')
+               :'<li>📌 <strong style="color:var(--text)">'+cfg.name+':</strong> Rules Hassan baad me batayega.</li>')
     +'<li>📝 <strong style="color:var(--gold)">Har setup journal me likhna hai — win ho ya loss, trade liya ho ya na liya ho.</strong> Sirf win wale ginne se asal hisab nahi banta.</li>'
     +'</ul></div>';
 
@@ -72,6 +84,9 @@ function renderStrategy(key){
     +'<div class="fg"><label>Direction</label><select id="'+p+'dir"><option>Buy</option><option>Sell</option></select></div>'
     +'<div class="fg"><label>Result</label><select id="'+p+'result">'+STRAT_RESULTS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
     +'</div>'
+    +(cfg.checklist?'<div style="margin-top:12px;"><div class="section-title">Checklist</div><div class="form-grid">'
+      +cfg.checklist.map((c,i)=>'<label style="display:flex;align-items:center;gap:8px;background:var(--s3);border:1px solid var(--border2);border-radius:7px;padding:8px 10px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox" id="'+p+'c-'+i+'" style="width:16px;height:16px;accent-color:var(--gold);"> '+c+'</label>').join('')
+      +'</div></div>':'')
     +'<div class="form-grid" style="margin-top:12px;">'
     +'<div class="fg"><label>Entry Price</label><input type="number" step="any" id="'+p+'entry" placeholder="0.00"></div>'
     +'<div class="fg"><label>SL</label><input type="number" step="any" id="'+p+'sl" placeholder="0.00"></div>'
@@ -86,14 +101,17 @@ function renderStrategy(key){
   html+='<div class="trades-wrap"><div class="tw-header"><span class="tw-title">'+cfg.name+' Setups</span>'
       +'<span class="tw-badge">'+arr.length+' entries</span></div><div class="tbl-wrap"><table>'
       +'<thead><tr><th>Date</th><th>Session</th><th>Dir</th>'
+      +(cfg.checklist?'<th>Checklist</th>':'')
       +'<th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
-    html+='<tr class="empty-row"><td colspan="10">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+    html+='<tr class="empty-row"><td colspan="'+(cfg.checklist?11:10)+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
   } else {
     for(const e of arr){
       const rb=e.result==='TP1 Hit'||e.result==='TP2 Hit'?'bw':e.result==='SL Hit'?'bl':e.result==='Breakeven'?'bb':'bo';
+      const checks=cfg.checklist?cfg.checklist.map((c,i)=>'<span class="badge '+((e.checks&&e.checks[i])?'bw':'bl')+'" style="margin:1px;">'+((e.checks&&e.checks[i])?'✓':'✕')+' '+c+'</span>').join(''):'';
       html+='<tr><td>'+stratEsc(e.date)+'</td><td>'+stratEsc(e.session)+'</td>'
         +'<td><span class="badge '+(e.dir==='Buy'?'bw':'bl')+'">'+stratEsc(e.dir)+'</span></td>'
+        +(cfg.checklist?'<td style="white-space:normal;min-width:180px;">'+checks+'</td>':'')
         +'<td class="entry-cell">'+stratEsc(e.entry||'—')+'</td><td class="entry-cell">'+stratEsc(e.sl||'—')+'</td>'
         +'<td class="entry-cell">'+stratEsc(e.tp1||'—')+'</td><td class="entry-cell">'+stratEsc(e.tp2||'—')+'</td>'
         +'<td><span class="badge '+rb+'">'+stratEsc(e.result)+'</span></td>'
@@ -109,8 +127,10 @@ function renderStrategy(key){
 function stratAdd(key){
   const p='strat-'+key+'-';
   const v=id=>document.getElementById(p+id).value;
+  const cfg=STRAT_CONFIG[key];
   const entry={
     id:Date.now(),
+    checks:cfg.checklist?cfg.checklist.map((c,i)=>document.getElementById(p+'c-'+i).checked):undefined,
     date:v('date'), session:v('session'), dir:v('dir'), result:v('result'),
     entry:v('entry'), sl:v('sl'), tp1:v('tp1'), tp2:v('tp2'),
     notes:v('notes')
