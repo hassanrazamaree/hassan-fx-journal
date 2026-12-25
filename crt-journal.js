@@ -84,13 +84,63 @@ function crtLoad(){ try{ return JSON.parse(localStorage.getItem(CRT_KEY))||[]; }
 function crtSave(arr){ try{ localStorage.setItem(CRT_KEY,JSON.stringify(arr)); }catch(e){ alert('Save nahi hua — browser storage bhar gaya hai (screenshots zyada hain). Backup download karke purani entries saaf karo.'); throw e; } }
 function crtEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
 
+
+// ── RR CALCULATOR (sab strategies ke liye shared) ─────────
+// RR = reward / risk. TP2 ho to RR TP2 se, warna TP1 se. Buy/Sell direction check bhi hota hai.
+function calcRR(dir,entry,sl,tp){
+  const e=parseFloat(entry),s=parseFloat(sl),t=parseFloat(tp);
+  if(!isFinite(e)||!isFinite(s)||!isFinite(t)) return null;
+  const risk=dir==='Sell'?(s-e):(e-s);
+  const reward=dir==='Sell'?(e-t):(t-e);
+  if(risk<=0||reward<=0) return null;
+  return Math.round((reward/risk)*100)/100;
+}
+function entryRR(e){
+  if(!e) return null;
+  if(isFinite(parseFloat(e.rr))) return parseFloat(e.rr);
+  const r2=calcRR(e.dir,e.entry,e.sl,e.tp2);
+  if(r2!==null) return r2;
+  return calcRR(e.dir,e.entry,e.sl,e.tp1);
+}
+function entryRR1(e){
+  if(!e) return null;
+  if(isFinite(parseFloat(e.rr1))) return parseFloat(e.rr1);
+  return calcRR(e.dir,e.entry,e.sl,e.tp1);
+}
+function rrText(rr){ return rr===null||rr===undefined?'—':'1:'+(Math.round(rr*100)/100); }
+function avgRR(arr,isTrade){
+  const vals=arr.filter(isTrade).map(entryRR).filter(v=>v!==null);
+  if(!vals.length) return null;
+  return Math.round((vals.reduce((a,b)=>a+b,0)/vals.length)*100)/100;
+}
+// Form me live RR dikhana: prefix ke ids entry/sl/tp1/tp2/dir, output id prefix+'rr-live'
+function rrLive(prefix){
+  const g=id=>{const el=document.getElementById(prefix+id);return el?el.value:'';};
+  const out=document.getElementById(prefix+'rr-live');
+  if(!out) return;
+  const dir=g('dir'),r1=calcRR(dir,g('entry'),g('sl'),g('tp1')),r2=calcRR(dir,g('entry'),g('sl'),g('tp2'));
+  if(r1===null&&r2===null){
+    const filled=g('entry')&&g('sl')&&(g('tp1')||g('tp2'));
+    out.innerHTML=filled?'<span style="color:var(--red,#ff4d6d)">⚠️ Entry/SL/TP direction ke hisab se theek nahi — Buy me SL neeche, TP upar; Sell me ulta.</span>'
+      :'📐 <b>RR:</b> Entry, SL aur TP likho, RR khud nikal aayega.';
+    return;
+  }
+  out.innerHTML='📐 <b>RR (TP1):</b> <b style="color:var(--gold)">'+rrText(r1)+'</b>'
+    +' &nbsp;·&nbsp; <b>RR (TP2):</b> <b style="color:var(--green,#22e58a)">'+rrText(r2)+'</b>';
+}
+function rrLiveHtml(prefix){
+  return '<div id="'+prefix+'rr-live" style="margin-top:10px;padding:10px 12px;background:var(--s3);border:1px solid var(--border2);border-radius:8px;font-size:13px;color:var(--text2);">'
+    +'📐 <b>RR:</b> Entry, SL aur TP likho, RR khud nikal aayega.</div>';
+}
+
 function crtStats(arr){
   const trades=arr.filter(e=>e.entryTaken);
   const wins=trades.filter(e=>e.result==='TP1 Hit'||e.result==='TP2 Hit').length;
   const losses=trades.filter(e=>e.result==='SL Hit').length;
   const decided=wins+losses;
   return {total:arr.length,trades:trades.length,wins,losses,
-          wr:decided?Math.round(wins/decided*100):null};
+          wr:decided?Math.round(wins/decided*100):null,
+          avgRR:avgRR(arr,e=>e.entryTaken)};
 }
 
 function crtCheck(label,id,checked){
@@ -119,6 +169,7 @@ function renderCRT(){
     +'<div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">'+s.wins+'</div></div>'
     +'<div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">'+s.losses+'</div></div>'
     +'<div class="scard purple"><div class="sc-lbl">Win Rate</div><div class="sc-val purple">'+(s.wr===null?'—':s.wr+'%')+'</div></div>'
+    +'<div class="scard gold"><div class="sc-lbl">Average RR</div><div class="sc-val gold">'+rrText(s.avgRR)+'</div></div>'
     +'</div>';
 
   // Rules
@@ -143,7 +194,7 @@ function renderCRT(){
     +'<div class="fg"><label>Pair</label><select id="crt-pair">'+CRT_PAIRS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Purge Hour (PKT)</label><select id="crt-purge">'+CRT_PURGE.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Session</label><select id="crt-session">'+CRT_SESSIONS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
-    +'<div class="fg"><label>Direction</label><select id="crt-dir"><option>Buy</option><option>Sell</option></select></div>'
+    +'<div class="fg"><label>Direction</label><select id="crt-dir" onchange="rrLive(\'crt-\')"><option>Buy</option><option>Sell</option></select></div>'
     +'<div class="fg"><label>Key Level Konsa</label><select id="crt-keylevel">'+CRT_KEYLEVELS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Result</label><select id="crt-result">'+CRT_RESULTS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
     +'</div>'
@@ -157,11 +208,12 @@ function renderCRT(){
     +crtCheck('Entry li?','crt-c-entry')
     +'</div></div>'
     +'<div class="form-grid" style="margin-top:12px;">'
-    +'<div class="fg"><label>Entry Price</label><input type="number" step="any" id="crt-entry" placeholder="0.00"></div>'
-    +'<div class="fg"><label>SL</label><input type="number" step="any" id="crt-sl" placeholder="0.00"></div>'
-    +'<div class="fg"><label>TP1 (50%)</label><input type="number" step="any" id="crt-tp1" placeholder="0.00"></div>'
-    +'<div class="fg"><label>TP2 (Opposite)</label><input type="number" step="any" id="crt-tp2" placeholder="0.00"></div>'
+    +'<div class="fg"><label>Entry Price</label><input type="number" step="any" id="crt-entry" oninput="rrLive(\'crt-\')" placeholder="0.00"></div>'
+    +'<div class="fg"><label>SL</label><input type="number" step="any" id="crt-sl" oninput="rrLive(\'crt-\')" placeholder="0.00"></div>'
+    +'<div class="fg"><label>TP1 (50%)</label><input type="number" step="any" id="crt-tp1" oninput="rrLive(\'crt-\')" placeholder="0.00"></div>'
+    +'<div class="fg"><label>TP2 (Opposite)</label><input type="number" step="any" id="crt-tp2" oninput="rrLive(\'crt-\')" placeholder="0.00"></div>'
     +'</div>'
+    +rrLiveHtml('crt-')
     +'<div class="fg" style="margin-top:12px;"><label>Notes</label><input type="text" id="crt-notes" placeholder="Setup kaisa tha, kya seekha..."></div>'
     +shotFieldHtml()
     +'<div class="form-actions"><button class="btn btn-gold" onclick="crtAdd()">Setup Save Karo</button></div>'
@@ -172,9 +224,9 @@ function renderCRT(){
       +'<span style="display:flex;align-items:center;gap:8px;"><span class="tw-badge">'+arr.length+' entries</span>'
       +'<button class="btn btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="crtExport()">⬇ Excel Export</button></span></div><div class="tbl-wrap"><table>'
       +'<thead><tr><th>Date</th><th>Pair</th><th>Purge</th><th>Session</th><th>Dir</th><th>Key Level</th>'
-      +'<th>Checklist</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>📷</th><th>Notes</th><th></th></tr></thead><tbody>';
+      +'<th>Checklist</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>RR</th><th>Result</th><th>📷</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
-    html+='<tr class="empty-row"><td colspan="15">Abhi koi CRT setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+    html+='<tr class="empty-row"><td colspan="16">Abhi koi CRT setup nahi likha. Pehla setup upar se save karo.</td></tr>';
   } else {
     for(const e of arr){
       const checks=[['Key',e.keyLevelTha],['Strong',e.strong],['TBS',e.tbs],['A+',e.aPlus],['M#1',e.model1],['Entry',e.entryTaken]]
@@ -185,6 +237,7 @@ function renderCRT(){
         +'<td>'+crtEsc(e.keyLevel)+'</td><td style="white-space:normal;min-width:150px;">'+checks+'</td>'
         +'<td class="entry-cell">'+crtEsc(e.entry||'—')+'</td><td class="entry-cell">'+crtEsc(e.sl||'—')+'</td>'
         +'<td class="entry-cell">'+crtEsc(e.tp1||'—')+'</td><td class="entry-cell">'+crtEsc(e.tp2||'—')+'</td>'
+        +'<td><span class="badge bo" title="TP1 RR: '+rrText(entryRR1(e))+'">'+rrText(entryRR(e))+'</span></td>'
         +'<td><span class="badge '+rb+'">'+crtEsc(e.result)+'</span></td>'
         +'<td>'+(window.nxThumbCell?nxThumbCell('crt_journal_entries',e):'—')+'</td>'
         +'<td style="white-space:normal;min-width:120px;color:var(--text2);">'+crtEsc(e.notes||'')+'</td>'
@@ -206,6 +259,8 @@ function crtAdd(){
     keyLevelTha:c('crt-c-key'), strong:c('crt-c-strong'), tbs:c('crt-c-tbs'),
     aPlus:c('crt-c-aplus'), model1:c('crt-c-model'), entryTaken:c('crt-c-entry'),
     entry:v('crt-entry'), sl:v('crt-sl'), tp1:v('crt-tp1'), tp2:v('crt-tp2'),
+    rr:(calcRR(v('crt-dir'),v('crt-entry'),v('crt-sl'),v('crt-tp2'))??calcRR(v('crt-dir'),v('crt-entry'),v('crt-sl'),v('crt-tp1'))),
+    rr1:calcRR(v('crt-dir'),v('crt-entry'),v('crt-sl'),v('crt-tp1')),
     notes:v('crt-notes'),
     shot:window.nxShotTake?nxShotTake():''
   };
@@ -233,6 +288,7 @@ function crtExport(){
     'TBS Hua':yn(e.tbs), 'A+ TBS':yn(e.aPlus), 'Model #1 Bana':yn(e.model1),
     'Entry Li':yn(e.entryTaken),
     'Entry':e.entry||'', 'SL':e.sl||'', 'TP1':e.tp1||'', 'TP2':e.tp2||'',
+    'RR (TP2)':entryRR(e)===null?'':entryRR(e), 'RR (TP1)':entryRR1(e)===null?'':entryRR1(e),
     'Result':e.result||'', 'Screenshot':e.shot?'Yes':'No', 'Notes':e.notes||''
   }));
   const ws=XLSX.utils.json_to_sheet(rows);

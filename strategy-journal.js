@@ -79,7 +79,8 @@ function stratStats(arr){
   const losses=trades.filter(e=>e.result==='SL Hit').length;
   const decided=wins+losses;
   return {total:arr.length,trades:trades.length,wins,losses,
-          wr:decided?Math.round(wins/decided*100):null};
+          wr:decided?Math.round(wins/decided*100):null,
+          avgRR:(typeof avgRR==='function'?avgRR(arr,e=>e.result!=='No Trade'):null)};
 }
 
 function renderStrategy(key){
@@ -105,6 +106,7 @@ function renderStrategy(key){
     +'<div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">'+s.wins+'</div></div>'
     +'<div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">'+s.losses+'</div></div>'
     +'<div class="scard purple"><div class="sc-lbl">Win Rate</div><div class="sc-val purple">'+(s.wr===null?'—':s.wr+'%')+'</div></div>'
+    +'<div class="scard gold"><div class="sc-lbl">Average RR</div><div class="sc-val gold">'+(typeof rrText==='function'?rrText(s.avgRR):'—')+'</div></div>'
     +'</div>';
 
   // Rules — Hassan baad me batayega
@@ -121,7 +123,7 @@ function renderStrategy(key){
     +'<div class="fg"><label>Date</label><input type="date" id="'+p+'date" value="'+today+'"></div>'
     +'<div class="fg"><label>Pair</label><select id="'+p+'pair">'+STRAT_PAIRS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
     +'<div class="fg"><label>Session</label><select id="'+p+'session">'+STRAT_SESSIONS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
-    +'<div class="fg"><label>Direction</label><select id="'+p+'dir"><option>Buy</option><option>Sell</option></select></div>'
+    +'<div class="fg"><label>Direction</label><select id="'+p+'dir" onchange="rrLive(\''+p+'\')"><option>Buy</option><option>Sell</option></select></div>'
     +'<div class="fg"><label>Result</label><select id="'+p+'result">'+STRAT_RESULTS.map(x=>'<option>'+x+'</option>').join('')+'</select></div>'
     +(cfg.models?'<div class="fg"><label>Entry Model</label><select id="'+p+'model">'+cfg.models.map(x=>'<option>'+x+'</option>').join('')+'</select></div>':'')
     +'</div>'
@@ -129,11 +131,12 @@ function renderStrategy(key){
       +cfg.checklist.map((c,i)=>'<label style="display:flex;align-items:center;gap:8px;background:var(--s3);border:1px solid var(--border2);border-radius:7px;padding:8px 10px;font-size:12px;color:var(--text2);cursor:pointer;"><input type="checkbox" id="'+p+'c-'+i+'" style="width:16px;height:16px;accent-color:var(--gold);"> '+c+'</label>').join('')
       +'</div></div>':'')
     +'<div class="form-grid" style="margin-top:12px;">'
-    +'<div class="fg"><label>Entry Price</label><input type="number" step="any" id="'+p+'entry" placeholder="0.00"></div>'
-    +'<div class="fg"><label>SL</label><input type="number" step="any" id="'+p+'sl" placeholder="0.00"></div>'
-    +'<div class="fg"><label>TP1</label><input type="number" step="any" id="'+p+'tp1" placeholder="0.00"></div>'
-    +'<div class="fg"><label>TP2</label><input type="number" step="any" id="'+p+'tp2" placeholder="0.00"></div>'
+    +'<div class="fg"><label>Entry Price</label><input type="number" step="any" id="'+p+'entry" oninput="rrLive(\''+p+'\')" placeholder="0.00"></div>'
+    +'<div class="fg"><label>SL</label><input type="number" step="any" id="'+p+'sl" oninput="rrLive(\''+p+'\')" placeholder="0.00"></div>'
+    +'<div class="fg"><label>TP1</label><input type="number" step="any" id="'+p+'tp1" oninput="rrLive(\''+p+'\')" placeholder="0.00"></div>'
+    +'<div class="fg"><label>TP2</label><input type="number" step="any" id="'+p+'tp2" oninput="rrLive(\''+p+'\')" placeholder="0.00"></div>'
     +'</div>'
+    +(typeof rrLiveHtml==='function'?rrLiveHtml(p):'')
     +'<div class="fg" style="margin-top:12px;"><label>Notes</label><input type="text" id="'+p+'notes" placeholder="Setup kaisa tha, kya seekha..."></div>'
     +shotFieldHtml()
     +'<div class="form-actions"><button class="btn btn-gold" onclick="stratAdd(\''+key+'\')">Setup Save Karo</button></div>'
@@ -146,9 +149,9 @@ function renderStrategy(key){
       +'<thead><tr><th>Date</th><th>Pair</th><th>Session</th><th>Dir</th>'
       +(cfg.models?'<th>Model</th>':'')
       +(cfg.checklist?'<th>Checklist</th>':'')
-      +'<th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>📷</th><th>Notes</th><th></th></tr></thead><tbody>';
+      +'<th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>RR</th><th>Result</th><th>📷</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
-    html+='<tr class="empty-row"><td colspan="'+(12+(cfg.checklist?1:0)+(cfg.models?1:0))+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+    html+='<tr class="empty-row"><td colspan="'+(13+(cfg.checklist?1:0)+(cfg.models?1:0))+'">Abhi koi setup nahi likha. Pehla setup upar se save karo.</td></tr>';
   } else {
     for(const e of arr){
       const rb=e.result==='TP1 Hit'||e.result==='TP2 Hit'?'bw':e.result==='SL Hit'?'bl':e.result==='Breakeven'?'bb':'bo';
@@ -159,6 +162,7 @@ function renderStrategy(key){
         +(cfg.checklist?'<td style="white-space:normal;min-width:180px;">'+checks+'</td>':'')
         +'<td class="entry-cell">'+stratEsc(e.entry||'—')+'</td><td class="entry-cell">'+stratEsc(e.sl||'—')+'</td>'
         +'<td class="entry-cell">'+stratEsc(e.tp1||'—')+'</td><td class="entry-cell">'+stratEsc(e.tp2||'—')+'</td>'
+        +'<td><span class="badge bo" title="TP1 RR: '+(typeof rrText==='function'?rrText(entryRR1(e)):'—')+'">'+(typeof rrText==='function'?rrText(entryRR(e)):'—')+'</span></td>'
         +'<td><span class="badge '+rb+'">'+stratEsc(e.result)+'</span></td>'
         +'<td>'+(window.nxThumbCell?nxThumbCell(cfg.storageKey,e):'—')+'</td>'
         +'<td style="white-space:normal;min-width:120px;color:var(--text2);">'+stratEsc(e.notes||'')+'</td>'
@@ -180,6 +184,8 @@ function stratAdd(key){
     date:v('date'), pair:v('pair'), session:v('session'), dir:v('dir'), result:v('result'),
     model:cfg.models?v('model'):undefined,
     entry:v('entry'), sl:v('sl'), tp1:v('tp1'), tp2:v('tp2'),
+    rr:(typeof calcRR==='function'?(calcRR(v('dir'),v('entry'),v('sl'),v('tp2'))??calcRR(v('dir'),v('entry'),v('sl'),v('tp1'))):null),
+    rr1:(typeof calcRR==='function'?calcRR(v('dir'),v('entry'),v('sl'),v('tp1')):null),
     notes:v('notes'),
     shot:window.nxShotTake?nxShotTake():''
   };
@@ -205,6 +211,8 @@ function stratExport(key){
     if(cfg.models) r['Entry Model']=e.model||'';
     if(cfg.checklist) cfg.checklist.forEach((c,i)=>{ r[c]=(e.checks&&e.checks[i])?'Yes':'No'; });
     r['Entry']=e.entry||''; r['SL']=e.sl||''; r['TP1']=e.tp1||''; r['TP2']=e.tp2||'';
+    r['RR (TP2)']=(typeof entryRR==='function'&&entryRR(e)!==null)?entryRR(e):'';
+    r['RR (TP1)']=(typeof entryRR1==='function'&&entryRR1(e)!==null)?entryRR1(e):'';
     r['Result']=e.result||''; r['Screenshot']=e.shot?'Yes':'No'; r['Notes']=e.notes||'';
     return r;
   });

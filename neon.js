@@ -12,6 +12,7 @@ var STRATS=[
 ];
 var BACKUP_TAB=-14;
 var JOURNAL_TAB=-15;
+var NEWS_TAB=-16;
 function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
 function entries(s){try{var a=JSON.parse(localStorage.getItem(s.key));return Array.isArray(a)?a:[];}catch(e){return[];}}
 function isWin(e){return e.result==='TP1 Hit'||e.result==='TP2 Hit';}
@@ -21,7 +22,11 @@ function statOf(arr){
  var wins=trades.filter(isWin).length,losses=trades.filter(isLoss).length;
  var be=trades.filter(function(e){return e.result==='Breakeven';}).length;
  var d=wins+losses;
- return{setups:arr.length,trades:trades.length,wins:wins,losses:losses,be:be,wr:d?Math.round(wins/d*100):null,wrFrac:d?wins/d:0};
+ var rrVals=arr.filter(function(e){return ('entryTaken' in e)?e.entryTaken:(e.result&&e.result!=='No Trade');})
+  .map(function(e){return (typeof entryRR==='function')?entryRR(e):null;})
+  .filter(function(v){return v!==null&&isFinite(v);});
+ var avgRR=rrVals.length?Math.round((rrVals.reduce(function(a,b){return a+b;},0)/rrVals.length)*100)/100:null;
+ return{setups:arr.length,trades:trades.length,wins:wins,losses:losses,be:be,wr:d?Math.round(wins/d*100):null,wrFrac:d?wins/d:0,avgRR:avgRR};
 }
 function qualityOf(s,arr){
  return arr.filter(function(e){
@@ -300,7 +305,7 @@ function overviewHtml(){
    +'<div class="nx-bar"><div style="width:'+(d.wr||0)+'%"></div></div>'
    +miniBars(d.arr,d.color)
    +progressHtml(d.trades,d.color)
-   +'<div class="nx-foot"><span>Setups<b>'+d.setups+'</b></span><span>Wins<b style="color:var(--green)">'+d.wins+'</b></span><span>Losses<b style="color:var(--red)">'+d.losses+'</b></span></div></div>';
+   +'<div class="nx-foot"><span>Setups<b>'+d.setups+'</b></span><span>Wins<b style="color:var(--green)">'+d.wins+'</b></span><span>Losses<b style="color:var(--red)">'+d.losses+'</b></span><span>Avg RR<b style="color:var(--gold)">'+((typeof rrText==='function')?rrText(d.avgRR):'—')+'</b></span></div></div>';
  }).join('');
  var recent=all.slice().sort(function(a,b){return String(b.date||'')<String(a.date||'')?-1:1;}).slice(0,6);
  var recentHtml=recent.length?recent.map(function(e){
@@ -350,6 +355,7 @@ function journalHtml(){
    +miniBars(arr,s.color)
    +progressHtml(st.trades,s.color)
    +'<div class="nx-foot"><span>Wins<b style="color:var(--green)">'+st.wins+'</b></span><span>Losses<b style="color:var(--red)">'+st.losses+'</b></span>'
+   +'<span>Avg RR<b style="color:var(--gold)">'+((typeof rrText==='function')?rrText(st.avgRR):'—')+'</b></span>'
    +'<span>Last<b>'+(last&&last.date?esc(last.date.slice(5)):'—')+'</b></span></div>'
    +'<button class="btn btn-gold nx-open-btn">Setup Kholo →</button></div>';
  }).join('');
@@ -380,7 +386,10 @@ window.nxBackupExcel=function(){
  if(!window.XLSX){if(window.toast)toast('Excel library load nahi hui','error');return;}
  var wb=XLSX.utils.book_new();
  STRATS.forEach(function(s){
-  var rows=entries(s).map(function(e){var r={pair:e.pair||'XAUUSD'};for(var k in e)r[k]=k==='shot'?(e.shot?'Yes':'No'):Array.isArray(e[k])?e[k].map(function(v){return v?'Yes':'No';}).join(', '):e[k];return r;});
+  var rows=entries(s).map(function(e){var r={pair:e.pair||'XAUUSD'};for(var k in e)r[k]=k==='shot'?(e.shot?'Yes':'No'):Array.isArray(e[k])?e[k].map(function(v){return v?'Yes':'No';}).join(', '):e[k];
+   if((r.rr===undefined||r.rr===null)&&typeof entryRR==='function')r.rr=entryRR(e);
+   if((r.rr1===undefined||r.rr1===null)&&typeof entryRR1==='function')r.rr1=entryRR1(e);
+   return r;});
   XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(rows.length?rows:[{note:'No entries yet'}]),s.short.slice(0,31));
  });
  XLSX.writeFile(wb,'HassanFX-All-Strategies-'+pktToday().toISOString().slice(0,10)+'.xlsx');
@@ -409,9 +418,48 @@ function backupHtml(){
   +'<div class="nx-panel"><h3>📗 Excel Export — Sab Strategies</h3><p class="muted" style="margin-bottom:14px">Har strategy ki alag sheet, ek Excel file me.</p>'
   +'<button class="btn btn-gold" onclick="nxBackupExcel()">Excel Download Karo</button>'+counts+'</div></div>';
 }
+
+/* News Calendar — alag navigation page, live economic calendar (TradingView free widget, USD news) */
+function newsHtml(){
+ return '<div class="nx-panel"><h3>📰 Aaj Ki Bari News (Gold)</h3>'
+  +'<p class="muted" style="margin-bottom:12px">⚠️ <b style="color:var(--red,#ff4d6d)">News ke time trade mat lo.</b> Bari USD news (CPI, NFP, FOMC waghera) par gold achanak tez move karta hai. '
+  +'Neeche live calendar hai — time tumhare mobile/computer ke time me dikhega. News se 15 minute pehle aur baad me entry se bacho.</p>'
+  +'<div id="nx-news-cal" style="min-height:520px;border:1px solid var(--border);border-radius:14px;overflow:hidden;background:rgba(10,16,32,.6)">'
+  +'<div class="nx-empty" style="padding:40px 16px">📅 Calendar load ho raha hai… internet chahiye. Agar na khule to neeche wala ForexFactory button use karo.</div></div>'
+  +'<div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:14px">'
+  +'<a class="btn btn-gold" style="text-decoration:none" href="https://www.forexfactory.com/calendar" target="_blank" rel="noopener">ForexFactory Calendar Kholo ↗</a>'
+  +'<a class="btn btn-ghost" style="text-decoration:none" href="https://www.tradingview.com/economic-calendar/" target="_blank" rel="noopener">TradingView Calendar ↗</a>'
+  +'</div>'
+  +'<p class="muted" style="font-size:11.5px;margin-top:12px">Calendar me sirf USD (America) ki medium + high impact news dikhai gayi hai, kyun ke gold sab se zyada inhi se hilta hai.</p></div>';
+}
+function loadNewsWidget(){
+ var box=document.getElementById('nx-news-cal');
+ if(!box||box.dataset.loaded)return;
+ box.dataset.loaded='1';
+ var wrap=document.createElement('div');
+ wrap.className='tradingview-widget-container';
+ wrap.style.height='650px';wrap.style.width='100%';
+ var inner=document.createElement('div');
+ inner.className='tradingview-widget-container__widget';
+ inner.style.height='calc(100% - 32px)';inner.style.width='100%';
+ wrap.appendChild(inner);
+ var credit=document.createElement('div');
+ credit.className='tradingview-widget-copyright';
+ credit.style.cssText='font-size:11px;color:var(--text3);padding:6px 10px';
+ credit.innerHTML='<a href="https://www.tradingview.com/economic-calendar/" target="_blank" rel="noopener" style="color:var(--text2)">Economic Calendar</a> by TradingView';
+ wrap.appendChild(credit);
+ var sc=document.createElement('script');
+ sc.type='text/javascript';sc.async=true;
+ sc.src='https://s3.tradingview.com/external-embedding/embed-widget-events.js';
+ sc.innerHTML=JSON.stringify({colorTheme:'dark',isTransparent:true,width:'100%',height:'100%',locale:'en',importanceFilter:'0,1',countryFilter:'us'});
+ sc.onerror=function(){box.dataset.loaded='';};
+ wrap.appendChild(sc);
+ box.innerHTML='';box.appendChild(wrap);
+}
 /* Shell: sidebar + topbar */
 var NAV=[['Overview','🏠',-1,'#f5b301'],['Journal','📓',JOURNAL_TAB,'#a06bff'],
- ['Discipline Test','🛡️',-6,'#22e58a'],['Backup & Export','💾',BACKUP_TAB,'#3d9bff']];
+ ['Discipline Test','🛡️',-6,'#22e58a'],['News Calendar','📰',NEWS_TAB,'#ff4d6d'],
+ ['Backup & Export','💾',BACKUP_TAB,'#3d9bff']];
 function nxApplyCompact(on){
  document.body.classList.toggle('nx-compact',!!on);
  var b=document.getElementById('nxCompactBtn');
@@ -462,10 +510,11 @@ var origRenderPage=window.renderPage;
 window.ftJournalStats=overviewHtml;
 window.renderPage=function(){
  buildShell();
- if(window.cur===BACKUP_TAB||window.cur===JOURNAL_TAB){
+ if(window.cur===BACKUP_TAB||window.cur===JOURNAL_TAB||window.cur===NEWS_TAB){
   if(window.updateTopbar)try{updateTopbar();}catch(e){}
   if(window.renderTabs)try{renderTabs();}catch(e){}
-  document.getElementById('mainContent').innerHTML=window.cur===BACKUP_TAB?backupHtml():journalHtml();
+  document.getElementById('mainContent').innerHTML=window.cur===BACKUP_TAB?backupHtml():window.cur===NEWS_TAB?newsHtml():journalHtml();
+  if(window.cur===NEWS_TAB)loadNewsWidget();
   markNav();window.scrollTo(0,0);return;
  }
  origRenderPage();
