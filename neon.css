@@ -227,3 +227,107 @@ th,td{padding:10px 12px!important;white-space:nowrap;}
 .nx-journal-grid{margin-top:6px;align-items:stretch;}
 .nx-journal-grid .nx-card{display:flex;flex-direction:column;}
 .nx-journal-grid .nx-open-btn{margin-top:auto;}
+
+/* ===== Compact scale: ek screen par zyada, premium dashboard ===== */
+body{font-size:13.5px;}
+.nx-side{width:196px;padding:18px 12px;gap:4px;}
+.nx-logo{font-size:20px;}
+.nx-logo-sub{font-size:9.5px;margin:1px 0 16px;}
+.nx-nav{gap:4px;}
+.nx-nav button{padding:9px 11px;font-size:12.5px;border-radius:10px;gap:9px;}
+.nx-clock{padding:10px 12px;font-size:11px;border-radius:12px;}
+.nx-clock b{font-size:14px;}
+main{max-width:1680px;margin:0 auto 0 196px;padding:72px 20px 32px;}
+@media(min-width:1900px){main{margin-left:calc(196px + (100vw - 196px - 1680px)/2);}}
+.nx-top{left:196px;padding:10px 20px;gap:12px;}
+.nx-search{max-width:460px;padding:8px 15px;}
+.nx-search input{font-size:12.5px;}
+.nx-user{font-size:13px;gap:9px;}
+.nx-user small{font-size:10px;}
+.nx-avatar{width:34px;height:34px;font-size:13px;}
+.nx-hero{padding:20px 24px;margin-bottom:14px;border-radius:18px;}
+.nx-hero h1{font-size:24px;margin-bottom:4px;}
+.nx-hero p{font-size:13px;}
+.nx-chips{gap:10px;margin-top:14px;}
+.nx-chip{padding:8px 14px;border-radius:12px;}
+.nx-chip b{font-size:17px;}
+.nx-chip span{font-size:9.5px;}
+.nx-kpis{grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin-bottom:14px;}
+.nx-kpi{min-height:132px;padding:14px;border-radius:15px;}
+.nx-kpi-head{min-height:36px;gap:9px;}
+.nx-kpi-head .nx-ico,.nx-ico{width:36px;height:36px;border-radius:11px;font-size:16px;margin-bottom:8px;}
+.nx-kpi-head .nx-ico{margin:0;}
+.nx-kpi .l{font-size:12.5px;}
+.nx-kpi .v{font-size:29px;margin:9px 0 2px;}
+.nx-kpi .d{font-size:11px;min-height:15px;}
+.nx-kpi-spark{padding-top:8px;}
+.nx-kpi-spark svg{height:22px;}
+.nx-grid{gap:12px;margin-bottom:14px;}
+.nx-grid-5{grid-template-columns:repeat(5,minmax(0,1fr));}
+.nx-card,.nx-panel{padding:14px;border-radius:15px;}
+.nx-card .nm{font-size:13px;min-height:32px;}
+.nx-badge{font-size:9px;padding:2px 7px;}
+.nx-wr{font-size:25px;margin-top:5px;}
+.nx-bar{height:6px;margin:7px 0;}
+.nx-foot{padding-top:8px;margin-top:8px;font-size:9.5px;}
+.nx-foot b{font-size:13px;}
+.nx-crown{top:10px;right:12px;font-size:18px;}
+.nx-open-btn{margin-top:10px;padding:8px 12px;font-size:12.5px;}
+.nx-bottom{gap:12px;margin-bottom:14px;}
+.nx-panel h3{font-size:13.5px;margin-bottom:10px;}
+.nx-recent{gap:7px;}
+.nx-recent .r{padding:8px 10px;font-size:11.5px;border-radius:11px;}
+.nx-empty{font-size:12px;padding:16px 6px;}
+.section-title{margin:16px 0 9px!important;font-size:11px!important;}
+.add-section,.trades-wrap{padding:16px!important;margin-bottom:14px!important;border-radius:15px!important;}
+.stats-row{gap:12px;margin-bottom:14px!important;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));}
+.scard{padding:14px!important;}
+table{font-size:12px;}
+th,td{padding:8px 10px!important;}
+.month-hero{padding:18px 22px!important;margin-bottom:14px!important;border-radius:16px!important;}
+/* Discipline bhi compact */
+.dx-banner{padding:18px 22px;margin-bottom:14px;gap:16px;border-radius:16px;}
+.dx-shield{font-size:40px;}
+.dx-banner-txt h1{font-size:23px;}
+.dx-banner-txt p{font-size:12.5px;}
+.dx-toggle button{padding:7px 17px;font-size:12px;}
+.dx-top{grid-template-columns:280px minmax(0,1fr);gap:12px;margin-bottom:12px;}
+.dx-panel{padding:14px;border-radius:15px;}
+.dx-panel-h{font-size:13.5px;margin-bottom:10px;}
+.dx-ring-wrap{width:138px;height:138px;}
+.dx-ring-txt b{font-size:33px;}
+.dx-ring-txt b small{font-size:17px;}
+.dx-right{gap:12px;}
+.dx-mini-row{gap:12px;}
+.dx-mini{padding:12px;border-radius:15px;gap:10px;}
+.dx-mini-ico{width:34px;height:34px;font-size:15px;}
+.dx-mini b{font-size:16px;}
+.dx-strat-row{gap:11px;grid-template-columns:repeat(5,minmax(0,1fr));}
+.dx-strat{padding:12px;border-radius:14px;}
+.dx-strat-nm{font-size:12px;min-height:29px;}
+.dx-strat-pct{font-size:23px;}
+.dx-bottom{gap:12px;margin-bottom:12px;}
+.dx-mistake-ico{width:50px;height:50px;font-size:23px;}
+.dx-mistake-nm{font-size:16px;}
+.dx-foot{gap:12px;}
+.dx-motivate{padding:16px 20px;}
+.dx-motivate b{font-size:15px;}
+@media(max-width:1180px){.nx-bottom{grid-template-columns:1fr 1fr;}.dx-bottom{grid-template-columns:1fr 1fr;}}
+@media(max-width:1024px){
+  .nx-kpis,.nx-grid-5,.dx-strat-row{grid-template-columns:repeat(3,minmax(0,1fr));}
+  .dx-top{grid-template-columns:1fr;}
+}
+@media(max-width:820px){
+  .nx-side{width:100%;padding:9px 11px;}
+  .nx-logo{font-size:17px;}
+  .nx-nav button{padding:8px 11px;font-size:12px;}
+  .nx-top{left:0;top:50px;padding:8px 12px;}
+  main{margin-left:0;padding:118px 12px 28px;}
+  .nx-hero{padding:17px 16px;}.nx-hero h1{font-size:20px;}
+  .nx-kpis{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;}
+  .nx-grid,.nx-grid-5,.dx-strat-row{grid-template-columns:1fr;gap:10px;}
+  .nx-bottom,.dx-bottom{grid-template-columns:1fr;}
+  .nx-kpi{min-height:124px;padding:13px;}
+  .nx-kpi .v{font-size:26px;}
+  .dx-banner{padding:16px;}
+}
