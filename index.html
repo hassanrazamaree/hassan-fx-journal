@@ -17,7 +17,7 @@
 <script src="starter-data.js?v=20261224-4"></script>
 <script src="local-store.js?v=4"></script>
 <script src="journal-ui.js?v=20261224-4"></script>
-<script src="forward-ui.js?v=4"></script>
+<script src="forward-ui.js?v=5"></script>
 <script src="crt-journal.js?v=6"></script>
 <script src="strategy-journal.js?v=7"></script>
 <style>
@@ -641,7 +641,7 @@ function renderTabs(){
   nav.appendChild(ov);
 
 
-  for(const [label,target] of [['Forward Testing',-8],['Weekly Review',-6],['Local Excel',-7]]){
+  for(const [label,target] of [['Weekly Review',-6],['Local Excel',-7]]){
     const b=document.createElement('button');b.className='mtab'+(cur===target?' active':'');b.textContent=label;b.onclick=()=>goTo(target);nav.appendChild(b);
   }
   // CRT Journal
@@ -725,67 +725,10 @@ function tradeRowActions(id){
 // Overview = sab 5 strategies ka saaf summary. Purana months/demo
 // content hata diya gaya hai; data har strategy ke apne journal se aata hai.
 function renderOverview(){
-  const strats=[
-    {name:'CRT',icon:'🐢',key:'crt_journal_entries',color:'#22d47a',tab:-9},
-    {name:'Midnight Range Breakout',icon:'🌙',key:'midnight_journal_entries',color:'#a78bfa',tab:-10},
-    {name:'Morning Range Breakout',icon:'🌅',key:'morning_journal_entries',color:'#f5a623',tab:-11},
-    {name:'MS Fib 0.618 + FVG',icon:'📐',key:'msfib_journal_entries',color:'#4f8ef7',tab:-12},
-    {name:'Asia Session FVG',icon:'🌏',key:'asia_fvg_journal_entries',color:'#ff7ab6',tab:-13}
-  ];
-  const isWin=e=>e.result==='TP1 Hit'||e.result==='TP2 Hit';
-  const isLoss=e=>e.result==='SL Hit';
-  const data=strats.map(st=>{
-    let arr=[]; try{ arr=JSON.parse(localStorage.getItem(st.key))||[]; }catch(e){ arr=[]; }
-    const trades=arr.filter(e=>e.result&&e.result!=='No Trade');
-    const wins=trades.filter(isWin).length, losses=trades.filter(isLoss).length;
-    const be=trades.filter(e=>e.result==='Breakeven').length;
-    const decided=wins+losses;
-    return {...st,setups:arr.length,trades:trades.length,wins,losses,be,
-      wr:decided?Math.round(wins/decided*100):null};
-  });
-  const tot=data.reduce((a,d)=>({setups:a.setups+d.setups,trades:a.trades+d.trades,
-    wins:a.wins+d.wins,losses:a.losses+d.losses}),{setups:0,trades:0,wins:0,losses:0});
-  const totWr=(tot.wins+tot.losses)?Math.round(tot.wins/(tot.wins+tot.losses)*100):null;
-
-  const css='<style>'
-    +'.ov2-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin:14px 0;}'
-    +'.ov2-card{position:relative;background:linear-gradient(160deg,var(--s2),var(--s1));border:1px solid var(--border2);border-radius:14px;padding:16px;overflow:hidden;cursor:pointer;transition:transform .18s ease,border-color .18s ease,box-shadow .18s ease;}'
-    +'.ov2-card:hover{transform:translateY(-3px);border-color:var(--c);box-shadow:0 10px 28px rgba(0,0,0,.45);}'
-    +'.ov2-card:before{content:"";position:absolute;inset:0 0 auto 0;height:3px;background:linear-gradient(90deg,var(--c),transparent);}'
-    +'.ov2-name{font-size:14px;font-weight:700;color:var(--text);line-height:1.35;}'
-    +'.ov2-wr{font-size:34px;font-weight:800;font-family:var(--mono);color:var(--c);line-height:1.1;margin:8px 0 0;}'
-    +'.ov2-lbl{font-size:10px;text-transform:uppercase;letter-spacing:.6px;color:var(--text3);}'
-    +'.ov2-bar{height:8px;border-radius:99px;background:var(--s3);overflow:hidden;margin:10px 0 4px;}'
-    +'.ov2-bar>div{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--c),var(--gold2));transition:width .5s ease;}'
-    +'.ov2-nums{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin-top:12px;text-align:center;}'
-    +'.ov2-num{background:rgba(255,255,255,.03);border:1px solid var(--border);border-radius:9px;padding:7px 2px;}'
-    +'.ov2-num b{display:block;font-size:15px;font-family:var(--mono);color:var(--text);}'
-    +'.ov2-num span{font-size:9px;text-transform:uppercase;letter-spacing:.5px;color:var(--text3);}'
-    +'@media(max-width:560px){.ov2-grid{grid-template-columns:1fr;}}'
-    +'</style>';
-
-  const cards=data.map(d=>'<div class="ov2-card" style="--c:'+d.color+'" onclick="goTo('+d.tab+')" title="Journal kholo">'
-    +'<div class="ov2-name">'+d.icon+' '+E(d.name)+'</div>'
-    +'<div class="ov2-wr">'+(d.wr==null?'—':d.wr+'%')+'</div><div class="ov2-lbl">Win Rate</div>'
-    +'<div class="ov2-bar"><div style="width:'+(d.wr||0)+'%"></div></div>'
-    +'<div class="ov2-nums">'
-    +'<div class="ov2-num"><b>'+d.setups+'</b><span>Setups</span></div>'
-    +'<div class="ov2-num"><b>'+d.trades+'</b><span>Trades</span></div>'
-    +'<div class="ov2-num"><b style="color:var(--green)">'+d.wins+'</b><span>Wins</span></div>'
-    +'<div class="ov2-num"><b style="color:var(--red)">'+d.losses+'</b><span>Losses</span></div>'
-    +'</div></div>').join('');
-
-  document.getElementById('mainContent').innerHTML=css
-    +'<div class="section-title">📋 Overview — Sab Strategies</div>'
-    +'<div class="stats-row fade-in">'
-    +'<div class="scard gold"><div class="sc-lbl">Total Setups</div><div class="sc-val gold">'+tot.setups+'</div></div>'
-    +'<div class="scard purple"><div class="sc-lbl">Total Trades</div><div class="sc-val purple">'+tot.trades+'</div></div>'
-    +'<div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">'+tot.wins+'</div></div>'
-    +'<div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">'+tot.losses+'</div></div>'
-    +'<div class="scard blue"><div class="sc-lbl">Overall Win Rate</div><div class="sc-val blue">'+(totWr==null?'—':totWr+'%')+'</div></div>'
-    +'</div>'
-    +'<div class="ov2-grid">'+cards+'</div>'
-    +'<p class="muted">Har card par click karo to us strategy ka journal khul jayega. Numbers har strategy ke apne journal se auto aate hain. Win rate sirf win/loss par hai, breakeven aur no-trade shamil nahi.</p>';
+  // Overview = sab 5 strategies ka premium dashboard: cards, graphs,
+  // period comparison aur best performer crowns. Data har strategy ke
+  // apne localStorage journal se auto aata hai (forward-ui.js).
+  document.getElementById('mainContent').innerHTML=ftJournalStats();
 }
 
 // ── EDIT / CANCEL EDIT ────────────────────────────────────
@@ -809,7 +752,6 @@ function renderPage(){
   updateTopbar();renderTabs();
   if(cur===-7)renderStorage();
   else if(cur===-6)renderWeekly();
-  else if(cur===-8)renderForward();
   else if(cur===-9)renderCRT();
   else if(cur===-10)renderStrategy('midnight');
   else if(cur===-11)renderStrategy('morning');
