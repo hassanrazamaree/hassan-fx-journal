@@ -1,0 +1,141 @@
+// ── CRT JOURNAL ───────────────────────────────────────────
+// Sirf CRT setups ka journal. Har setup likhna hai, win ho ya loss.
+// Data browser localStorage me save hota hai (key: crt_journal_entries).
+const CRT_KEY='crt_journal_entries';
+const CRT_PURGE=['1 PM','4 PM','7 PM','8 PM','6 AM','7 AM'];
+const CRT_SESSIONS=['London','New York','Asia'];
+const CRT_KEYLEVELS=['OB','FVG','Old High','Old Low','None'];
+const CRT_RESULTS=['TP2 Hit','TP1 Hit','Breakeven','SL Hit','No Trade'];
+
+function crtLoad(){ try{ return JSON.parse(localStorage.getItem(CRT_KEY))||[]; }catch(e){ return []; } }
+function crtSave(arr){ localStorage.setItem(CRT_KEY,JSON.stringify(arr)); }
+function crtEsc(s){ return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function crtStats(arr){
+  const trades=arr.filter(e=>e.entryTaken);
+  const wins=trades.filter(e=>e.result==='TP1 Hit'||e.result==='TP2 Hit').length;
+  const losses=trades.filter(e=>e.result==='SL Hit').length;
+  const decided=wins+losses;
+  return {total:arr.length,trades:trades.length,wins,losses,
+          wr:decided?Math.round(wins/decided*100):null};
+}
+
+function crtCheck(label,id,checked){
+  return '<label style="display:flex;align-items:center;gap:8px;background:var(--s3);border:1px solid var(--border2);border-radius:7px;padding:8px 10px;font-size:12px;color:var(--text2);cursor:pointer;">'
+    +'<input type="checkbox" id="'+id+'" '+(checked?'checked':'')+' style="width:16px;height:16px;accent-color:var(--gold);"> '+label+'</label>';
+}
+
+function renderCRT(){
+  const arr=crtLoad().slice().sort((a,b)=>b.id-a.id);
+  const s=crtStats(arr);
+  const today=new Date().toISOString().slice(0,10);
+
+  let html='';
+  html+='<div class="month-hero"><div><div class="mh-title">CRT Journal</div>'
+      +'<div class="mh-month">CRT Setups</div>'
+      +'<div class="mh-sub">1H CRT + M1/M3 entry · <span>har setup likhna hai, win ho ya loss</span></div></div>'
+      +'<div class="mh-balance"><div class="mh-bal-lbl">Win Rate</div>'
+      +'<div class="mh-bal-val" style="color:var(--gold)">'+(s.wr===null?'—':s.wr+'%')+'</div>'
+      +'<div class="mh-bal-delta" style="color:var(--text2)">'+s.wins+'W · '+s.losses+'L</div></div></div>';
+
+  // Stats
+  html+='<div class="stats-row">'
+    +'<div class="scard gold"><div class="sc-lbl">Total Setups</div><div class="sc-val gold">'+s.total+'</div></div>'
+    +'<div class="scard blue"><div class="sc-lbl">Trades Liye</div><div class="sc-val blue">'+s.trades+'</div></div>'
+    +'<div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">'+s.wins+'</div></div>'
+    +'<div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">'+s.losses+'</div></div>'
+    +'<div class="scard purple"><div class="sc-lbl">Win Rate</div><div class="sc-val purple">'+(s.wr===null?'—':s.wr+'%')+'</div></div>'
+    +'</div>';
+
+  // Rules
+  html+='<div class="add-section"><div class="section-title">CRT Rules</div>'
+    +'<ul style="list-style:none;display:grid;gap:7px;font-size:13px;color:var(--text2);line-height:1.5;">'
+    +'<li>📌 <strong style="color:var(--text)">Marking:</strong> Purge hour par pichli 1H candle mark karo — High, Low, 50%. Candle moti body wali ho, weak candle skip.</li>'
+    +'<li>🕐 <strong style="color:var(--text)">Purge hours (Pakistan, winter):</strong> 1 PM · 4 PM · 7 PM · 8 PM · 6 AM · 7 AM</li>'
+    +'<li>🔑 <strong style="color:var(--text)">Key level lazmi:</strong> OB / FVG / Old High / Old Low. No key level, no trade.</li>'
+    +'<li>🐢 <strong style="color:var(--text)">TBS:</strong> M1/M3 par pehli candle jo body close se CRT High/Low paar kare. Sirf wick jaye to TWS hai, kamzor, entry nahi.</li>'
+    +'<li>✅ <strong style="color:var(--text)">Model #1:</strong> Agli candle TBS ko eat karke wapas andar close kare. Entry usi close par.</li>'
+    +'<li>🎯 <strong style="color:var(--text)">Targets:</strong> TP1 = 50% (aadha profit + breakeven), TP2 = opposite CRT side. SL = extreme ke paar.</li>'
+    +'<li>⭐ <strong style="color:var(--text)">A+ TBS:</strong> TBS se pehle 2–6 candles hon to setup A+ hai.</li>'
+    +'<li>📝 <strong style="color:var(--gold)">Har setup journal me likhna hai — win ho ya loss, trade liya ho ya na liya ho.</strong> Sirf win wale ginne se asal hisab nahi banta.</li>'
+    +'</ul></div>';
+
+  // Form
+  html+='<div class="add-section"><div class="section-title">Naya CRT Setup Likho</div>'
+    +'<div class="form-grid">'
+    +'<div class="fg"><label>Date</label><input type="date" id="crt-date" value="'+today+'"></div>'
+    +'<div class="fg"><label>Purge Hour (PKT)</label><select id="crt-purge">'+CRT_PURGE.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
+    +'<div class="fg"><label>Session</label><select id="crt-session">'+CRT_SESSIONS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
+    +'<div class="fg"><label>Direction</label><select id="crt-dir"><option>Buy</option><option>Sell</option></select></div>'
+    +'<div class="fg"><label>Key Level Konsa</label><select id="crt-keylevel">'+CRT_KEYLEVELS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
+    +'<div class="fg"><label>Result</label><select id="crt-result">'+CRT_RESULTS.map(p=>'<option>'+p+'</option>').join('')+'</select></div>'
+    +'</div>'
+    +'<div style="margin-top:12px;"><div class="section-title">Checklist</div>'
+    +'<div class="form-grid">'
+    +crtCheck('Key level tha?','crt-c-key')
+    +crtCheck('Candle strong thi?','crt-c-strong')
+    +crtCheck('TBS hua?','crt-c-tbs')
+    +crtCheck('A+ TBS tha? (2–6 candles)','crt-c-aplus')
+    +crtCheck('Model #1 bana?','crt-c-model')
+    +crtCheck('Entry li?','crt-c-entry')
+    +'</div></div>'
+    +'<div class="form-grid" style="margin-top:12px;">'
+    +'<div class="fg"><label>Entry Price</label><input type="number" step="any" id="crt-entry" placeholder="0.00"></div>'
+    +'<div class="fg"><label>SL</label><input type="number" step="any" id="crt-sl" placeholder="0.00"></div>'
+    +'<div class="fg"><label>TP1 (50%)</label><input type="number" step="any" id="crt-tp1" placeholder="0.00"></div>'
+    +'<div class="fg"><label>TP2 (Opposite)</label><input type="number" step="any" id="crt-tp2" placeholder="0.00"></div>'
+    +'</div>'
+    +'<div class="fg" style="margin-top:12px;"><label>Notes</label><input type="text" id="crt-notes" placeholder="Setup kaisa tha, kya seekha..."></div>'
+    +'<div class="form-actions"><button class="btn btn-gold" onclick="crtAdd()">Setup Save Karo</button></div>'
+    +'</div>';
+
+  // Table
+  html+='<div class="trades-wrap"><div class="tw-header"><span class="tw-title">CRT Setups</span>'
+      +'<span class="tw-badge">'+arr.length+' entries</span></div><div class="tbl-wrap"><table>'
+      +'<thead><tr><th>Date</th><th>Purge</th><th>Session</th><th>Dir</th><th>Key Level</th>'
+      +'<th>Checklist</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>Notes</th><th></th></tr></thead><tbody>';
+  if(!arr.length){
+    html+='<tr class="empty-row"><td colspan="13">Abhi koi CRT setup nahi likha. Pehla setup upar se save karo.</td></tr>';
+  } else {
+    for(const e of arr){
+      const checks=[['Key',e.keyLevelTha],['Strong',e.strong],['TBS',e.tbs],['A+',e.aPlus],['M#1',e.model1],['Entry',e.entryTaken]]
+        .map(c=>'<span class="badge '+(c[1]?'bw':'bl')+'" style="margin:1px;">'+(c[1]?'✓':'✕')+' '+c[0]+'</span>').join('');
+      const rb=e.result==='TP1 Hit'||e.result==='TP2 Hit'?'bw':e.result==='SL Hit'?'bl':e.result==='Breakeven'?'bb':'bo';
+      html+='<tr><td>'+crtEsc(e.date)+'</td><td>'+crtEsc(e.purge)+'</td><td>'+crtEsc(e.session)+'</td>'
+        +'<td><span class="badge '+(e.dir==='Buy'?'bw':'bl')+'">'+crtEsc(e.dir)+'</span></td>'
+        +'<td>'+crtEsc(e.keyLevel)+'</td><td style="white-space:normal;min-width:150px;">'+checks+'</td>'
+        +'<td class="entry-cell">'+crtEsc(e.entry||'—')+'</td><td class="entry-cell">'+crtEsc(e.sl||'—')+'</td>'
+        +'<td class="entry-cell">'+crtEsc(e.tp1||'—')+'</td><td class="entry-cell">'+crtEsc(e.tp2||'—')+'</td>'
+        +'<td><span class="badge '+rb+'">'+crtEsc(e.result)+'</span></td>'
+        +'<td style="white-space:normal;min-width:120px;color:var(--text2);">'+crtEsc(e.notes||'')+'</td>'
+        +'<td><button class="del-btn" title="Delete" onclick="crtDelete('+e.id+')">✕</button></td></tr>';
+    }
+  }
+  html+='</tbody></table></div></div>';
+
+  document.getElementById('mainContent').innerHTML=html;
+}
+
+function crtAdd(){
+  const v=id=>document.getElementById(id).value;
+  const c=id=>document.getElementById(id).checked;
+  const entry={
+    id:Date.now(),
+    date:v('crt-date'), purge:v('crt-purge'), session:v('crt-session'), dir:v('crt-dir'),
+    keyLevel:v('crt-keylevel'), result:v('crt-result'),
+    keyLevelTha:c('crt-c-key'), strong:c('crt-c-strong'), tbs:c('crt-c-tbs'),
+    aPlus:c('crt-c-aplus'), model1:c('crt-c-model'), entryTaken:c('crt-c-entry'),
+    entry:v('crt-entry'), sl:v('crt-sl'), tp1:v('crt-tp1'), tp2:v('crt-tp2'),
+    notes:v('crt-notes')
+  };
+  const arr=crtLoad(); arr.push(entry); crtSave(arr);
+  if(typeof toast==='function') toast('CRT setup save ho gaya.');
+  renderCRT();
+}
+
+function crtDelete(id){
+  if(!confirm('Ye CRT setup delete kar dun?')) return;
+  crtSave(crtLoad().filter(e=>e.id!==id));
+  if(typeof toast==='function') toast('CRT setup delete ho gaya.');
+  renderCRT();
+}

@@ -18,6 +18,7 @@
 <script src="local-store.js?v=20261224-4"></script>
 <script src="journal-ui.js?v=20261224-4"></script>
 <script src="forward-ui.js"></script>
+<script src="crt-journal.js"></script>
 <style>
 :root {
   --bg:#080d18;--s1:#0e1523;--s2:#141d2e;--s3:#1a2440;
@@ -60,6 +61,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14
 .mtab.phase-tab.active{background:var(--purple);color:#fff;}
 .mtab.demo-tab{border-color:var(--blue);color:var(--blue);}
 .mtab.demo-tab.active{background:var(--blue);color:#fff;}
+.mtab.crt-tab{border-color:var(--green);color:var(--green);}
+.mtab.crt-tab.active{background:var(--green);color:#000;}
 
 main{padding:1.5rem;max-width:1080px;margin:0 auto;}
 
@@ -498,7 +501,7 @@ let timeRangeFilter='All'; // Demo table only — calendar-based date filter
 
 // ── STATE ─────────────────────────────────────────────────
 // activePhase: 0=demo, 1-4=phase num
-// cur: -8=forward tests, -7=local Excel, -6=weekly review, -2=phase plan, -1=overview, 0..N=month index
+// cur: -9=CRT journal, -8=forward tests, -7=local Excel, -6=weekly review, -2=phase plan, -1=overview, 0..N=month index
 let allTrades = [];
 let activePhase = 0; // 0 = demo
 let cur = 0;
@@ -632,6 +635,13 @@ function renderTabs(){
   for(const [label,target] of [['Forward Testing',-8],['Weekly Review',-6],['Local Excel',-7]]){
     const b=document.createElement('button');b.className='mtab'+(cur===target?' active':'');b.textContent=label;b.onclick=()=>goTo(target);nav.appendChild(b);
   }
+  // CRT Journal
+  const crt=document.createElement('button');
+  crt.className='mtab crt-tab'+(cur===-9?' active':'');
+  crt.textContent='🐢 CRT';
+  crt.onclick=()=>goTo(-9);
+  nav.appendChild(crt);
+
   // Month tabs based on activePhase
   const months=getActivePhasemonths();
   months.forEach((m,i)=>{
@@ -1149,6 +1159,7 @@ function renderPage(){
   if(cur===-7)renderStorage();
   else if(cur===-6)renderWeekly();
   else if(cur===-8)renderForward();
+  else if(cur===-9)renderCRT();
   else if(cur===-2)renderPhasePlan();
   else if(cur===-1)renderOverview();
   else if(activePhase===0)renderDemoMonth(cur);
