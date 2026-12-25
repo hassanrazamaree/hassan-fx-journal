@@ -1,5 +1,5 @@
 // ── STRATEGY JOURNALS ─────────────────────────────────────
-// CRT ke ilawa 3 strategies ka alag alag journal.
+// CRT ke ilawa baaki strategies ka alag alag journal.
 // Har strategy ka data apni localStorage key me hai, win rate bhi alag.
 // Rules Hassan baad me batayega — yahan invent nahi kiye gaye.
 const STRAT_CONFIG={
@@ -49,6 +49,11 @@ const STRAT_CONFIG={
       '⚠️ <strong style="color:var(--text)">Note:</strong> Sirf overlap se high probability sabit nahi hoti — 100-trade testing se validate hoga.'
     ],
     checklist:['Healthy move pehchana','Fib draw kiya','Golden Zone mark','Unfilled FVG hai','FVG zone me overlap','Price zone me aaya','Entry li']
+  },
+  asiafvg:{
+    name:'Asia Session FVG', icon:'🌏',
+    storageKey:'asia_fvg_journal_entries'
+    // Rules/checklist abhi nahi — Hassan baad me batayega, placeholder dikhega.
   }
 };
 const STRAT_SESSIONS=['London','New York','Asia'];

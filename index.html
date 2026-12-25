@@ -19,7 +19,7 @@
 <script src="journal-ui.js?v=20261224-4"></script>
 <script src="forward-ui.js"></script>
 <script src="crt-journal.js?v=6"></script>
-<script src="strategy-journal.js?v=5"></script>
+<script src="strategy-journal.js?v=6"></script>
 <style>
 :root {
   --bg:#080d18;--s1:#0e1523;--s2:#141d2e;--s3:#1a2440;
@@ -70,6 +70,8 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14
 .mtab.morning-tab.active{background:var(--gold);color:#000;}
 .mtab.msfib-tab{border-color:var(--blue);color:var(--blue);}
 .mtab.msfib-tab.active{background:var(--blue);color:#fff;}
+.mtab.asiafvg-tab{border-color:var(--red);color:var(--red);}
+.mtab.asiafvg-tab.active{background:var(--red);color:#fff;}
 
 main{padding:1.5rem;max-width:1080px;margin:0 auto;}
 
@@ -610,7 +612,7 @@ function updateTopbar(){
   document.getElementById('topbar-phase-label').textContent=phLabel;
   // Strategy tabs (CRT/Midnight/Morning/MS Fib) par global count nahi dikhana —
   // wahan sirf usi strategy ke apne stats dikhte hain.
-  const stratTab=(cur===-9||cur===-10||cur===-11||cur===-12);
+  const stratTab=(cur===-9||cur===-10||cur===-11||cur===-12||cur===-13);
   for(const id of ['ts-balance','ts-wr','ts-trades']){
     const el=document.getElementById(id);
     if(el) el.style.display=stratTab?'none':'';
@@ -657,7 +659,7 @@ function renderTabs(){
   nav.appendChild(crt);
 
   // Strategy Journals — har strategy ka alag tab, alag journal, alag win rate
-  for(const [label,target,cls] of [['🌙 Midnight Range Breakout',-10,'midnight-tab'],['🌅 Morning Range Breakout',-11,'morning-tab'],['📐 MS Fib 0.618 + FVG',-12,'msfib-tab']]){
+  for(const [label,target,cls] of [['🌙 Midnight Range Breakout',-10,'midnight-tab'],['🌅 Morning Range Breakout',-11,'morning-tab'],['📐 MS Fib 0.618 + FVG',-12,'msfib-tab'],['🌏 Asia Session FVG',-13,'asiafvg-tab']]){
     const b=document.createElement('button');
     b.className='mtab '+cls+(cur===target?' active':'');
     b.textContent=label;
@@ -1169,6 +1171,7 @@ function renderPage(){
   else if(cur===-10)renderStrategy('midnight');
   else if(cur===-11)renderStrategy('morning');
   else if(cur===-12)renderStrategy('msfib');
+  else if(cur===-13)renderStrategy('asiafvg');
   else if(cur===-2)renderPhasePlan();
   else if(cur===-1)renderOverview();
   else if(activePhase===0)renderDemoMonth(cur);
