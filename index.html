@@ -18,7 +18,8 @@
 <script src="local-store.js?v=20261224-4"></script>
 <script src="journal-ui.js?v=20261224-4"></script>
 <script src="forward-ui.js"></script>
-<script src="crt-journal.js?v=4"></script>
+<script src="crt-journal.js?v=5"></script>
+<script src="strategy-journal.js?v=1"></script>
 <style>
 :root {
   --bg:#080d18;--s1:#0e1523;--s2:#141d2e;--s3:#1a2440;
@@ -63,6 +64,12 @@ body{background:var(--bg);color:var(--text);font-family:var(--sans);font-size:14
 .mtab.demo-tab.active{background:var(--blue);color:#fff;}
 .mtab.crt-tab{border-color:var(--green);color:var(--green);}
 .mtab.crt-tab.active{background:var(--green);color:#000;}
+.mtab.midnight-tab{border-color:var(--purple);color:var(--purple);}
+.mtab.midnight-tab.active{background:var(--purple);color:#fff;}
+.mtab.morning-tab{border-color:var(--gold);color:var(--gold);}
+.mtab.morning-tab.active{background:var(--gold);color:#000;}
+.mtab.msfib-tab{border-color:var(--blue);color:var(--blue);}
+.mtab.msfib-tab.active{background:var(--blue);color:#fff;}
 
 main{padding:1.5rem;max-width:1080px;margin:0 auto;}
 
@@ -501,7 +508,7 @@ let timeRangeFilter='All'; // Demo table only — calendar-based date filter
 
 // ── STATE ─────────────────────────────────────────────────
 // activePhase: 0=demo, 1-4=phase num
-// cur: -9=CRT journal, -8=forward tests, -7=local Excel, -6=weekly review, -2=phase plan, -1=overview, 0..N=month index
+// cur: -12=MS Fib journal, -11=Morning Range journal, -10=Midnight Range journal, -9=CRT journal, -8=forward tests, -7=local Excel, -6=weekly review, -2=phase plan, -1=overview, 0..N=month index
 let allTrades = [];
 let activePhase = 0; // 0 = demo
 let cur = 0;
@@ -641,6 +648,15 @@ function renderTabs(){
   crt.textContent='🐢 CRT';
   crt.onclick=()=>goTo(-9);
   nav.appendChild(crt);
+
+  // Strategy Journals — har strategy ka alag tab, alag journal, alag win rate
+  for(const [label,target,cls] of [['🌙 Midnight Range Breakout',-10,'midnight-tab'],['🌅 Morning Range Breakout',-11,'morning-tab'],['📐 MS Fib 0.618 + FVG',-12,'msfib-tab']]){
+    const b=document.createElement('button');
+    b.className='mtab '+cls+(cur===target?' active':'');
+    b.textContent=label;
+    b.onclick=()=>goTo(target);
+    nav.appendChild(b);
+  }
 
   // Months bar hata diya gaya hai — journal date se chalta hai, month buttons nahi chahiye
 }
@@ -1143,6 +1159,9 @@ function renderPage(){
   else if(cur===-6)renderWeekly();
   else if(cur===-8)renderForward();
   else if(cur===-9)renderCRT();
+  else if(cur===-10)renderStrategy('midnight');
+  else if(cur===-11)renderStrategy('morning');
+  else if(cur===-12)renderStrategy('msfib');
   else if(cur===-2)renderPhasePlan();
   else if(cur===-1)renderOverview();
   else if(activePhase===0)renderDemoMonth(cur);
