@@ -2,7 +2,10 @@
 // Sirf CRT setups ka journal. Har setup likhna hai, win ho ya loss.
 // Data browser localStorage me save hota hai (key: crt_journal_entries).
 const CRT_KEY='crt_journal_entries';
-const CRT_PURGE=['1 PM','4 PM','7 PM','8 PM','6 AM','7 AM'];
+const CRT_PURGE=[
+  '1 PM (Winter)','4 PM (Winter)','7 PM (Winter)','8 PM (Winter)','6 AM (Winter)','7 AM (Winter)',
+  '12 PM (Summer)','3 PM (Summer)','6 PM (Summer)','7 PM (Summer)','5 AM (Summer)','6 AM (Summer)'
+];
 const CRT_SESSIONS=['London','New York','Asia'];
 const CRT_KEYLEVELS=['OB','FVG','Old High','Old Low','None'];
 const CRT_RESULTS=['TP2 Hit','TP1 Hit','Breakeven','SL Hit','No Trade'];
@@ -51,7 +54,9 @@ function renderCRT(){
   html+='<div class="add-section"><div class="section-title">CRT Rules</div>'
     +'<ul style="list-style:none;display:grid;gap:7px;font-size:13px;color:var(--text2);line-height:1.5;">'
     +'<li>📌 <strong style="color:var(--text)">Marking:</strong> Purge hour par pichli 1H candle mark karo — High, Low, 50%. Candle moti body wali ho, weak candle skip.</li>'
-    +'<li>🕐 <strong style="color:var(--text)">Purge hours (Pakistan, winter):</strong> 1 PM · 4 PM · 7 PM · 8 PM · 6 AM · 7 AM</li>'
+    +'<li>🕐 <strong style="color:var(--text)">Purge hours (Pakistan) — Winter (November se March):</strong> 1 PM · 4 PM · 7 PM · 8 PM · 6 AM · 7 AM</li>'
+    +'<li>☀️ <strong style="color:var(--text)">Purge hours (Pakistan) — Summer (March se November):</strong> 12 PM · 3 PM · 6 PM · 7 PM · 5 AM · 6 AM</li>'
+    +'<li>🔄 America me ghari March ke dusre Sunday ko ek ghanta aage aur November ke pehle Sunday ko ek ghanta peeche hoti hai (DST), is liye purge hours summer me ek ghanta pehle aa jate hain.</li>'
     +'<li>🔑 <strong style="color:var(--text)">Key level lazmi:</strong> OB / FVG / Old High / Old Low. No key level, no trade.</li>'
     +'<li>🐢 <strong style="color:var(--text)">TBS:</strong> M1/M3 par pehli candle jo body close se CRT High/Low paar kare. Sirf wick jaye to TWS hai, kamzor, entry nahi.</li>'
     +'<li>✅ <strong style="color:var(--text)">Model #1:</strong> Agli candle TBS ko eat karke wapas andar close kare. Entry usi close par.</li>'
