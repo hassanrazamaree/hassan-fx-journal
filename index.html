@@ -15,7 +15,7 @@
 <script src="journal-core.js"></script>
 <script src="forward-core.js"></script>
 <script src="starter-data.js?v=20261224-4"></script>
-<script src="local-store.js?v=3"></script>
+<script src="local-store.js?v=4"></script>
 <script src="journal-ui.js?v=20261224-4"></script>
 <script src="forward-ui.js?v=4"></script>
 <script src="crt-journal.js?v=6"></script>
@@ -373,7 +373,7 @@ main{max-width:1250px;}
     <div class="logo-icon">H</div>
     <div>
       <div class="logo-text">Hassan FX</div>
-      <div class="logo-sub" id="topbar-phase-label">Demo Phase · July–December 2026</div>
+      <div class="logo-sub" id="topbar-phase-label">Sab Strategies · Journal Summary</div>
     </div>
   </div>
   <div class="topbar-stats">
@@ -513,7 +513,7 @@ let timeRangeFilter='All'; // Demo table only — calendar-based date filter
 // cur: -12=MS Fib journal, -11=Morning Range journal, -10=Midnight Range journal, -9=CRT journal, -8=forward tests, -7=local Excel, -6=weekly review, -2=phase plan, -1=overview, 0..N=month index
 let allTrades = [];
 let activePhase = 0; // 0 = demo
-let cur = 0;
+let cur = -1; // default: Overview (strategies summary)
 let editingTradeId = null;   // id of trade currently being edited (or null)
 
 function getActivePhasemonths(){
@@ -533,7 +533,6 @@ function todayISO(){ return JC.isoDate(); }
 // ── LOCAL WORKBOOK ────────────────────────────────────────
 function applyLocal(data){
   allTrades=data.trades;
-  allTrades.filter(t=>t.month_num<0).forEach(t=>ensureDemoMonth(t.trade_date));
 }
 function setSyncStatus(s){
  const el=document.getElementById('tb-sync');
@@ -604,7 +603,7 @@ function updateTopbar(){
   const lo=isDemo?null:activePhase*100+1, hi=isDemo?null:activePhase*100+ph.monthTargets.length;
   const allPhTrades=isDemo?allTrades.filter(t=>t.month_num<0):allTrades.filter(t=>t.month_num>=lo && t.month_num<=hi);
   const gs=stats(allPhTrades);
-  const phLabel=cur===-1?'Sab Strategies · Journal Summary':isDemo?'Demo Phase · Local practice':`Phase ${activePhase} · ${ph.timeline}`;
+  const phLabel=cur===-1?'Sab Strategies · Journal Summary':isDemo?'Sab Strategies · Journal':`Phase ${activePhase} · ${ph.timeline}`;
   document.getElementById('tb-balance').textContent='$'+bal.toFixed(4).replace(/(\.\d\d)0{2}$/,'$1');
   document.getElementById('tb-balance').style.color=bal>=0?'var(--gold)':'var(--red)';
   document.getElementById('tb-wr').textContent=gs.closed>0?gs.wr+'%':'—';
@@ -641,12 +640,6 @@ function renderTabs(){
   ov.onclick=()=>goTo(-1);
   nav.appendChild(ov);
 
-  // Phase Plan
-  const pp=document.createElement('button');
-  pp.className='mtab phase-tab'+(cur===-2?' active':'');
-  pp.textContent='🗺️ Phase Plan';
-  pp.onclick=()=>goTo(-2);
-  nav.appendChild(pp);
 
   for(const [label,target] of [['Forward Testing',-8],['Weekly Review',-6],['Local Excel',-7]]){
     const b=document.createElement('button');b.className='mtab'+(cur===target?' active':'');b.textContent=label;b.onclick=()=>goTo(target);nav.appendChild(b);
@@ -728,117 +721,6 @@ function tradeRowActions(id){
     +'</div></td>';
 }
 
-// ── DEMO MONTH VIEW ───────────────────────────────────────
-function renderDemoMonth(idx){
-  const dm=DEMO_MONTHS[idx];
-  const num=-(idx+1);
-  const arr=tradesForMonthNum(num);
-  const arrFiltered=applyTimeRangeFilter(applyPairFilter(applyStyleFilter(arr)));
-  const st=stats(arr);
-  const totalPnl=st.totalPnl;
-  const lastTrade=arr.filter(JC.closed).at(-1)||null;
-
-  const tickerHtml=lastTrade?`
-    <div class="live-ticker fade-in">
-      <div class="lt-dot"></div>
-      <div class="lt-text">Last: <span>${E(pairLabel(lastTrade.pair))}</span> ${lastTrade.result==='Win'?'✓ WIN':lastTrade.result==='Loss'?'✕ LOSS':'BE'} &nbsp;·&nbsp; PnL: <span class="${parseFloat(lastTrade.pnl)>=0?'pnl-pos':'pnl-neg'}">${parseFloat(lastTrade.pnl)>=0?'+':''}$${Number(lastTrade.pnl).toFixed(4)}</span></div>
-    </div>`:'';
-
-  let html=`
-  <div class="month-hero fade-in">
-    <div>
-      <div class="mh-title">Demo Phase — Practice Mode</div>
-      <div class="mh-month">${dm.full}</div>
-      <div class="mh-sub">Demo account · Strategy practice · Confidence building</div>
-    </div>
-    <div class="mh-balance">
-      <div class="mh-bal-lbl">Month P&L</div>
-      <div class="mh-bal-val" style="color:${totalPnl>=0?'var(--green)':'var(--red)'}">${totalPnl>=0?'+':''}$${totalPnl.toFixed(4)}</div>
-      <div class="mh-bal-delta" style="color:var(--text2)">${arr.length} records · ${st.total} executed</div>
-    </div>
-  </div>
-
-  ${tickerHtml}
-
-  <div class="stats-row fade-in">
-    <div class="scard blue"><div class="sc-lbl">Executed</div><div class="sc-val blue">${st.total}</div><div class="sc-sub">${st.closed} closed</div></div>
-    <div class="scard green"><div class="sc-lbl">Wins</div><div class="sc-val green">${st.wins}</div></div>
-    <div class="scard red"><div class="sc-lbl">Losses</div><div class="sc-val red">${st.losses}</div></div>
-    <div class="scard gold"><div class="sc-lbl">Win Rate</div><div class="sc-val gold">${st.closed?st.wr+'%':'—'}</div><div class="sc-sub">Wins / closed</div></div>
-    <div class="scard ${totalPnl>=0?'green':'red'}"><div class="sc-lbl">Month P&L</div><div class="sc-val ${totalPnl>=0?'green':'red'}">${totalPnl>=0?'+':''}$${totalPnl.toFixed(4)}</div></div>
-  </div>
-
-  ${renderTradeForm(num, 'Add Demo Trade — '+dm.full, '+ Save Demo Trade', true)}`;
-
-  html+=recordTable(arr,num,dm.full);
-  document.getElementById('mainContent').innerHTML=html;
-}
-
-// ── REAL MONTH VIEW ───────────────────────────────────────
-function renderMonth(monthIdx){
-  const phIdx=activePhase-1;
-  const info=PHASE_PLAN[phIdx].monthTargets[monthIdx];
-  const num=activePhase*100+monthIdx+1;
-  const arr=tradesForMonthNum(num);
-  const st=stats(arr);
-  const bal=realBalance(phIdx,monthIdx);
-  const opening=monthIdx===0?PHASE_PLAN[phIdx].start:realBalance(phIdx,monthIdx-1);
-  const diff=bal-opening;
-  const need=info.t-opening;
-  const prog=bal>=info.t?100:Math.max(0,Math.min(100,need>0?(diff/need)*100:0));
-  const goalDone=bal>=info.t;
-  const balColor=goalDone?'var(--green)':diff>=0?'var(--gold)':'var(--red)';
-  const diffStr=(diff>=0?'+':'')+diff.toFixed(2);
-  const lastTrade=arr.filter(JC.closed).at(-1)||null;
-
-  const tickerHtml=lastTrade?`
-    <div class="live-ticker fade-in">
-      <div class="lt-dot"></div>
-      <div class="lt-text">Last: <span>${E(pairLabel(lastTrade.pair))}</span> ${lastTrade.result==='Win'?'✓ WIN':lastTrade.result==='Loss'?'✕ LOSS':'BE'} &nbsp;·&nbsp; PnL: <span class="${parseFloat(lastTrade.pnl)>=0?'pnl-pos':'pnl-neg'}">${parseFloat(lastTrade.pnl)>=0?'+':''}$${Number(lastTrade.pnl).toFixed(4)}</span> &nbsp;·&nbsp; Bal: <span>$${bal.toFixed(2)}</span></div>
-    </div>`:'';
-
-  let html=`
-  <div class="month-hero fade-in">
-    <div>
-      <div class="mh-title">Phase ${activePhase} — ${PHASE_PLAN[phIdx].timeline}</div>
-      <div class="mh-month">${info.l}</div>
-      <div class="mh-sub">Start: <span>$${opening.toFixed(4)}</span> &nbsp;·&nbsp; Target: <span>$${info.t}</span> &nbsp;·&nbsp; Need: <span>+$${(info.t-bal>0?(info.t-bal):0).toFixed(0)}</span></div>
-    </div>
-    <div class="mh-balance">
-      <div class="mh-bal-lbl">Journal P&L / Balance</div>
-      <div class="mh-bal-val" style="color:${balColor}">$${bal.toFixed(2)}</div>
-      <div class="mh-bal-delta" style="color:${diff>=0?'var(--green)':'var(--red)'}">${diffStr} (${((diff/(opening||1))*100).toFixed(1)}%)</div>
-    </div>
-  </div>
-
-  <div class="prog-wrap fade-in">
-    <div class="prog-top">
-      <span class="prog-label">Monthly Goal · $${info.s} → $${info.t}</span>
-      <span class="prog-pct" style="color:${goalDone?'var(--green)':'var(--gold)'}">${goalDone?'✓ GOAL REACHED':prog.toFixed(1)+'%'}</span>
-    </div>
-    <div class="prog-track">
-      <div class="prog-fill" style="width:${prog}%;background:${goalDone?'var(--green)':'linear-gradient(90deg,var(--gold),#ffd166)'}"></div>
-    </div>
-    <div class="prog-milestones">
-      <span class="prog-m">$${info.s}</span><span class="prog-m">25%</span><span class="prog-m">50%</span><span class="prog-m">75%</span><span class="prog-m">$${info.t}</span>
-    </div>
-  </div>
-
-  ${tickerHtml}
-
-  <div class="stats-row fade-in">
-    <div class="scard gold"><div class="sc-lbl">Balance</div><div class="sc-val gold">$${bal.toFixed(2)}</div><div class="sc-sub">Started $${opening.toFixed(4)}</div></div>
-    <div class="scard green"><div class="sc-lbl">P&L</div><div class="sc-val ${diff>=0?'green':'red'}">${diff>=0?'+':''}$${diff.toFixed(2)}</div><div class="sc-sub">${((diff/(opening||1))*100).toFixed(1)}%</div></div>
-    <div class="scard blue"><div class="sc-lbl">Win Rate</div><div class="sc-val blue">${st.wr}%</div><div class="sc-sub">${st.wins}W ${st.losses}L ${st.bes}BE</div></div>
-    <div class="scard purple"><div class="sc-lbl">Trades</div><div class="sc-val purple">${st.total}</div><div class="sc-sub">${st.closed} closed</div></div>
-    <div class="scard ${goalDone?'green':'red'}"><div class="sc-lbl">To Target</div><div class="sc-val ${goalDone?'green':'red'}">${goalDone?'Done!':'$'+(info.t-bal).toFixed(2)}</div><div class="sc-sub">${goalDone?'✓ Achieved':'Remaining'}</div></div>
-  </div>
-
-  ${renderTradeForm(num, 'Add Trade — Phase '+activePhase+' '+info.l, '+ Save record', false)}`;
-  html+=recordTable(arr,num,info.l);
-  document.getElementById('mainContent').innerHTML=html;
-}
-
 // ── OVERVIEW ──────────────────────────────────────────────
 // Overview = sab 5 strategies ka saaf summary. Purana months/demo
 // content hata diya gaya hai; data har strategy ke apne journal se aata hai.
@@ -906,219 +788,6 @@ function renderOverview(){
     +'<p class="muted">Har card par click karo to us strategy ka journal khul jayega. Numbers har strategy ke apne journal se auto aate hain. Win rate sirf win/loss par hai, breakeven aur no-trade shamil nahi.</p>';
 }
 
-// ── PHASE PLAN ────────────────────────────────────────────
-function renderPhasePlan(){
-  const phase3Progress = Math.max(0,Math.min(100,((phaseBalance(3)-500)/4500)*100));
-  const hondaUnlocked = isPhaseDone(3);
-
-  let html=`
-  <div class="phase-header fade-in">
-    <h2>🗺️ Hassan FX — Full Phase Plan</h2>
-    <p>$100 se $10,000 tak ka safar + FTMO $25K & $100K — Illustrative targets, not guaranteed returns</p><p class="muted">Legacy challenge fees, rules and income estimates have not been verified. Check the provider before committing money.</p>
-    <div class="current-badge">Active: ${activePhase===0?'Demo Phase':'Phase '+activePhase} · Click "▶ Active" to switch phases</div>
-  </div>
-
-  <!-- DEMO CARD -->
-  <div class="phase-card fade-in" style="border-color:var(--blue);margin-bottom:14px;">
-    <div class="phase-card-header">
-      <div class="phase-num" style="background:var(--blue);color:#fff">📊</div>
-      <div class="phase-card-title">
-        <div class="pct-name">Demo Phase — Confidence Building</div>
-        <div class="pct-range" style="color:var(--blue)">July 2026 – December 2026</div>
-      </div>
-      <button class="phase-status-badge ${activePhase===0?'psb-active':'psb-locked'}" onclick="switchPhase(0)">${activePhase===0?'▶ Active':'Switch to Demo'}</button>
-    </div>
-    <div class="phase-card-body">
-      <div style="font-size:13px;color:var(--text2);line-height:1.7;">
-        <strong style="color:var(--text)">Process discipline aur strategy validation</strong> pe focus. Consistent profitable weeks. Emotional hote hi screen band. Review execution discipline and demo results before considering real capital. Three profitable months is a target, not proof of an edge.
-      </div>
-      <div class="phase-footer" style="margin-top:.75rem">
-        <div class="pf-item">📅 <span>6 months practice</span></div>
-        <div class="pf-item">🎯 <span>Target: process consistency</span></div>
-        <div class="pf-item">📒 <span>Journal mein har trade log karo</span></div>
-        <div class="pf-item">✅ <span>Real start: only after proven discipline</span></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="phases-grid fade-in">`;
-
-  PHASE_PLAN.forEach((ph,idx)=>{
-    const isActive=activePhase===ph.num;
-    const isDone=isPhaseDone(ph.num);
-    const cardClass=isDone?'completed-phase':isActive?'active-phase':'locked-phase';
-    const numClass=isDone?'pn-done':isActive?'pn-active':'pn-locked';
-    const statusLabel=isActive?'▶ Active':isDone?'✓ Complete':'Activate';
-    const statusClass=isActive?'psb-active':isDone?'psb-done':'psb-locked';
-
-    html+=`
-    <div class="phase-card ${cardClass}">
-      <div class="phase-card-header">
-        <div class="phase-num ${numClass}">${ph.num}</div>
-        <div class="phase-card-title">
-          <div class="pct-name">${ph.label} — ${ph.timeline}</div>
-          <div class="pct-range">$${ph.start} → $${ph.target}</div>
-        </div>
-        <button class="phase-status-badge ${statusClass}" onclick="switchPhase(${ph.num})">${statusLabel}</button>
-      </div>
-      <div class="phase-card-body">
-        <div class="phase-months-grid">`;
-
-    ph.monthTargets.forEach((mt,mi)=>{
-      html+=`<div class="pm-item ${isDone?'pm-done':isActive&&mi===0?'pm-current':''}">
-        <div class="pm-label">${mt.l}</div>
-        <div class="pm-range">$${mt.s} → $${mt.t}</div>
-      </div>`;
-    });
-
-    html+=`</div>
-        ${ph.note?`<div style="font-size:12px;color:var(--text2);margin:10px 0;padding:8px 12px;background:var(--s3);border-radius:8px;border-left:3px solid var(--gold)">${ph.note}</div>`:''}
-        <div class="phase-footer">
-          <div class="pf-item">💰 Withdraw: <span>$${ph.withdraw}</span></div>
-          <div class="pf-item">🏦 Backup: <span>$${ph.backup}</span></div>
-          <div class="pf-item">🛍️ Kharch: <span>$${ph.kharch}</span></div>
-          <div class="pf-item">🚀 Next Capital: <span>$${ph.next}</span></div>
-          ${ph.ftmo?'<div class="pf-item" style="color:var(--blue)">🎯 <span style="color:var(--blue)">FTMO $25K Challenge lo!</span></div>':''}
-          ${ph.honda?'<div class="pf-item" style="color:var(--gold)">🏍️ <span style="color:var(--gold)">Honda CG 125 Unlock!</span></div>':''}
-          ${ph.shadi?'<div class="pf-item" style="color:var(--purple)">💍 <span style="color:var(--purple)">Shadi 2029–2030 🥹</span></div>':''}
-        </div>
-      </div>
-    </div>`;
-
-    // HONDA after Phase 3
-    if(ph.honda){
-      html+=`
-      <div class="honda-card ${hondaUnlocked?'':'locked'} fade-in">
-        <img class="honda-img" src="${HONDA_IMG}" alt="Honda CG 125" loading="lazy" onerror="this.style.display='none'">
-        <div class="honda-info">
-          <div class="honda-title">🏍️ Honda CG 125 — Dream Reward</div>
-          <div class="honda-sub">Phase 3 complete hone pe unlock hoga — $5,000 target achieve karo!</div>
-          ${hondaUnlocked
-            ?`<div class="honda-unlocked-msg">✅ UNLOCKED! Honda lene ka waqt aa gaya bhai! 🎉</div>`
-            :`<div class="honda-lock-msg">🔒 Locked — Phase 3 ($500 → $5,000) complete karo</div>`}
-          <div class="honda-prog-wrap">
-            <div class="honda-prog-label">Phase 3 Progress: ${phase3Progress.toFixed(1)}%</div>
-            <div class="honda-prog-track"><div class="honda-prog-fill" style="width:${phase3Progress}%"></div></div>
-          </div>
-        </div>
-      </div>`;
-    }
-
-    // FTMO $25K after Phase 2 — unlock when Phase 2's own target ($1,000) is hit
-    if(ph.ftmo){
-      const ftmo25Unlocked = isPhaseDone(2);
-      html+=`
-      <div class="phase-card fade-in" style="border-color:${ftmo25Unlocked?'var(--blue)':'var(--border2)'};margin-bottom:0;${ftmo25Unlocked?'':'opacity:.6'}">
-        <div class="phase-card-header">
-          <div class="phase-num" style="background:${ftmo25Unlocked?'var(--blue)':'var(--s3)'};color:${ftmo25Unlocked?'#fff':'var(--text3)'}">F</div>
-          <div class="phase-card-title">
-            <div class="pct-name">FTMO $25,000 Challenge</div>
-            <div class="pct-range" style="color:${ftmo25Unlocked?'var(--blue)':'var(--text3)'}">Phase 2 complete hone pe unlock</div>
-          </div>
-          <div class="phase-status-badge" style="background:${ftmo25Unlocked?'var(--blue-dim)':'var(--s3)'};color:${ftmo25Unlocked?'var(--blue)':'var(--text3)'};border-color:${ftmo25Unlocked?'var(--blue)':'var(--border2)'}">
-            ${ftmo25Unlocked?'🎯 Unlocked':'🔒 Locked'}
-          </div>
-        </div>
-        <div class="phase-card-body">
-          ${ftmo25Unlocked?`
-          <div class="phase-months-grid">
-            <div class="pm-item"><div class="pm-label">Fee</div><div class="pm-range" style="color:var(--blue)">~€250 (~$270)</div></div>
-            <div class="pm-item"><div class="pm-label">Phase 1 Target</div><div class="pm-range">10% = $2,500</div></div>
-            <div class="pm-item"><div class="pm-label">Verification</div><div class="pm-range">5% = $1,250</div></div>
-            <div class="pm-item"><div class="pm-label">Daily Loss Limit</div><div class="pm-range" style="color:var(--red)">5% = $1,250</div></div>
-            <div class="pm-item"><div class="pm-label">Profit Split</div><div class="pm-range" style="color:var(--green)">80% → 90%</div></div>
-            <div class="pm-item"><div class="pm-label">Monthly Income</div><div class="pm-range" style="color:var(--gold)">~$2,000/month</div></div>
-          </div>
-          <div style="font-size:12px;color:var(--text2);margin-top:10px;padding:8px 12px;background:var(--s3);border-radius:8px;border-left:3px solid var(--blue)">
-            Risk per trade: 0.5% = $125. Daily max 3 trades. Pass karte hi fee refund + $25K funded!
-          </div>`:`
-          <div style="font-size:13px;color:var(--text3);padding:12px;text-align:center;">
-            🔒 Phase 2 complete karo ($1,000 target) — tab FTMO $25K Challenge unlock hoga!
-          </div>`}
-        </div>
-      </div>`;
-    }
-
-    // FTMO $100K — always show (locked/unlocked), tied to Phase 3's own target ($5,000)
-    if(ph.honda){
-      const f100Unlocked=isPhaseDone(3);
-      html+=`
-      <div class="phase-card fade-in" style="border-color:${f100Unlocked?'var(--green)':'var(--border2)'};margin-bottom:0;${f100Unlocked?'':'opacity:.6'}">
-        <div class="phase-card-header">
-          <div class="phase-num" style="background:${f100Unlocked?'var(--green)':'var(--s3)'};color:${f100Unlocked?'#000':'var(--text3)'}">F</div>
-          <div class="phase-card-title">
-            <div class="pct-name">FTMO $100,000 Challenge</div>
-            <div class="pct-range" style="color:${f100Unlocked?'var(--green)':'var(--text3)'}">Phase 3 complete hone pe</div>
-          </div>
-          <div class="phase-status-badge" style="background:${f100Unlocked?'var(--green-dim)':'var(--s3)'};color:${f100Unlocked?'var(--green)':'var(--text3)'};border-color:${f100Unlocked?'var(--green)':'var(--border2)'}">
-            ${f100Unlocked?'🏆 Unlocked':'🔒 Locked'}
-          </div>
-        </div>
-        <div class="phase-card-body">
-          <div class="phase-months-grid">
-            <div class="pm-item"><div class="pm-label">Fee</div><div class="pm-range">~€540 (~$580)</div></div>
-            <div class="pm-item"><div class="pm-label">Profit Split</div><div class="pm-range" style="color:var(--green)">80% → 90%</div></div>
-            <div class="pm-item"><div class="pm-label">5% Monthly</div><div class="pm-range" style="color:var(--gold)">$4,000/month</div></div>
-            <div class="pm-item"><div class="pm-label">PKR Monthly</div><div class="pm-range" style="color:var(--gold)">~11 lac/month</div></div>
-          </div>
-          <div style="font-size:12px;color:var(--text2);margin-top:10px;padding:8px 12px;background:var(--s3);border-radius:8px;border-left:3px solid ${f100Unlocked?'var(--green)':'var(--border2)'}">
-            $25K + $100K dono simultaneously! Total: ~$6,000/month = ~17 lac PKR 💰
-          </div>
-        </div>
-      </div>`;
-    }
-  });
-
-  // Overall progress bar
-  html+=`</div>
-  <div class="prog-wrap fade-in">
-    <div class="prog-top">
-      <span class="prog-label">Overall Journey · $100 → $10,000</span>
-      <span class="prog-pct" style="color:var(--gold)">Phase ${activePhase===0?'Demo':activePhase} Active</span>
-    </div>
-    <div class="prog-track">
-      <div class="prog-fill" style="width:${overallProgressPct()}%;background:linear-gradient(90deg,var(--gold),var(--gold2))"></div>
-    </div>
-    <div class="prog-milestones">
-      <span class="prog-m">$100</span>
-      <span class="prog-m">P1 $500</span>
-      <span class="prog-m">P2 $1K+FTMO🎯</span>
-      <span class="prog-m">P3 $5K+Honda🏍️</span>
-      <span class="prog-m">P4 $10K+Shadi💍</span>
-    </div>
-  </div>
-
-  <!-- GOLDEN RULES -->
-  <div class="phase-card fade-in" style="border-color:var(--red);">
-    <div class="phase-card-header">
-      <div class="phase-num" style="background:var(--red);color:#fff">⚡</div>
-      <div class="phase-card-title">
-        <div class="pct-name">Golden Rules — Kabhi Mat Toro!</div>
-        <div class="pct-range" style="color:var(--red)">Discipline = Sab Kuch</div>
-      </div>
-    </div>
-    <div class="phase-card-body">
-      <div class="rules-grid">
-        <div class="rule-item" style="border-left:3px solid var(--red)"><div class="rule-num">Rule 1</div><div class="rule-text">🛑 Emotional hote hi screen band karo</div></div>
-        <div class="rule-item" style="border-left:3px solid var(--gold)"><div class="rule-num">Rule 2</div><div class="rule-text">📊 Max 3 trades per day</div></div>
-        <div class="rule-item" style="border-left:3px solid var(--red)"><div class="rule-num">Rule 3</div><div class="rule-text">❌ 2 wins ya 2 losses → us din band</div></div>
-        <div class="rule-item" style="border-left:3px solid var(--blue)"><div class="rule-num">Rule 4</div><div class="rule-text">🌙 No Asian session entries</div></div>
-        <div class="rule-item" style="border-left:3px solid var(--purple)"><div class="rule-num">Rule 5</div><div class="rule-text">💪 Discipline = sab kuch</div></div>
-        <div class="rule-item" style="border-left:3px solid var(--green)"><div class="rule-num">Rule 6</div><div class="rule-text">📒 Har trade journal mein log karo</div></div>
-      </div>
-    </div>
-  </div>`;
-
-  document.getElementById('mainContent').innerHTML=html;
-}
-
-
-// ── SWITCH PHASE ──────────────────────────────────────────
-async function switchPhase(phNum){
- try{await Store.mutate(s=>{s.settings.activePhase=phNum;});activePhase=phNum;cur=phNum===0?ensureDemoMonth(todayISO()):0;editingTradeId=null;renderPage();toast('Phase switched.');}
- catch(e){toast(e.message,'error');}
-}
-
 // ── EDIT / CANCEL EDIT ────────────────────────────────────
 function editTrade(id){
   const t=allTrades.find(x=>x.id===id);
@@ -1146,10 +815,8 @@ function renderPage(){
   else if(cur===-11)renderStrategy('morning');
   else if(cur===-12)renderStrategy('msfib');
   else if(cur===-13)renderStrategy('asiafvg');
-  else if(cur===-2)renderPhasePlan();
   else if(cur===-1)renderOverview();
-  else if(activePhase===0)renderDemoMonth(cur);
-  else renderMonth(cur);
+  else renderOverview();
   refreshForm();
 }
 
@@ -1158,7 +825,7 @@ function renderPage(){
  try{
   const data=await Store.init();applyLocal(data);
   activePhase=Number(data.settings.activePhase)||0;
-  cur=activePhase===0?ensureDemoMonth(todayISO()):0;
+  cur=-1; // site khulte hi Overview, purana demo page hata diya gaya hai
   setSyncStatus('ok');renderPage();
  }catch(e){
   setSyncStatus('err');

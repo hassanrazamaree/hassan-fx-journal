@@ -39,6 +39,9 @@ const Store = (() => {
    t.pnl=JC.toUSD(t.pnl_input,t.account_currency);t.risk_usd=JC.toUSD(t.risk_input,t.account_currency);
    return t;
   });
+  // Purane Demo Phase trade logs hata diye gaye hain (Hassan ki marzi).
+  // Import par bhi wo wapas nahi aayenge. Strategy journals alag keys me hain.
+  next.trades=next.trades.filter(t=>t.month_num>0);
   // Purane Forward Testing trade logs hata diye gaye hain (Hassan ki marzi).
   // Import par bhi wo wapas nahi aayenge.
   next.forward=[];
@@ -107,8 +110,8 @@ const Store = (() => {
    const res=await fetch('/api/workbook',{cache:'no-store'});
    if(res.headers.get('X-Hassan-FX')==='local'){
     mode='excel';etag=res.headers.get('ETag');
-    if(res.status===200){state=readBook(await res.arrayBuffer());state.forward=[];state.forwardReviews=[];await write(state);}
-    else if(res.status===404){state=clone(STARTER_DATA);await write(state);}
+    if(res.status===200){state=readBook(await res.arrayBuffer());state.forward=[];state.forwardReviews=[];state.trades=(state.trades||[]).filter(t=>Number(t.month_num)>0);await write(state);}
+    else if(res.status===404){state=clone(STARTER_DATA);state.trades=(state.trades||[]).filter(t=>Number(t.month_num)>0);state.forward=[];state.forwardReviews=[];await write(state);}
     else throw Error('Could not open local workbook.');
     return snapshot();
    }
@@ -120,6 +123,8 @@ const Store = (() => {
   // Purane Forward Testing trade logs saaf (Hassan ki marzi). Strategy tabs ke journal alag keys me hain, un ko kuch nahi hota.
   state.forward=[];state.forwardReviews=[];
   applySeedBatch(state);
+  // Purane Demo Phase trade logs saaf (Hassan ki marzi) — seed se bhi wapas nahi aayenge.
+  state.trades=(state.trades||[]).filter(t=>Number(t.month_num)>0);
   await write(state);
   return snapshot();
  }
