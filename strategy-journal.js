@@ -52,8 +52,17 @@ const STRAT_CONFIG={
   },
   asiafvg:{
     name:'Asia Session FVG', icon:'🌏',
-    storageKey:'asia_fvg_journal_entries'
-    // Rules/checklist abhi nahi — Hassan baad me batayega, placeholder dikhega.
+    storageKey:'asia_fvg_journal_entries',
+    rules:[
+      '🧭 <strong style="color:var(--text)">1H FVG:</strong> 1H par market structure ke hisab se FVG mile — structure ki direction me.',
+      '⏱️ <strong style="color:var(--text)">5 minute par shift:</strong> FVG mil jaye to 5 minute timeframe par shift ho jao.',
+      '👆 <strong style="color:var(--text)">FVG tap:</strong> Price ke us FVG me aane ka wait karo, FVG me tap ho.',
+      '🎯 <strong style="color:var(--text)">Model #1:</strong> Tap wali candle ko agli candle, ya 2–3 candle baad wali candle, eat/engulf kare — yehi Model #1 hai.',
+      '🚀 <strong style="color:var(--text)">Entry:</strong> Model #1 ban jaye to entry karni hai.',
+      '🏆 <strong style="color:var(--text)">Target:</strong> 1:2 RR.',
+      '🛑 <strong style="color:var(--text)">SL:</strong> FVG ke wick par.'
+    ],
+    checklist:['1H structure FVG mila','Price FVG me aaya/tap hua','Model #1 engulf bana','Entry li']
   }
 };
 const STRAT_SESSIONS=['London','New York','Asia'];
