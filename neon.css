@@ -129,7 +129,7 @@ th,td{padding:10px 12px!important;white-space:nowrap;}
 
 /* ===== Discipline Test (image wala design) ===== */
 .dx-banner{position:relative;overflow:hidden;display:flex;align-items:center;gap:20px;border-radius:20px;padding:26px 30px;margin-bottom:18px;border:1px solid rgba(245,179,1,.4);background:linear-gradient(115deg,#171204 0%,#0d1528 58%,#081226 100%);box-shadow:0 18px 50px rgba(0,0,0,.5),inset 0 0 70px rgba(245,179,1,.08);}
-.dx-banner:after{content:"📈";position:absolute;right:210px;bottom:-18px;font-size:110px;opacity:.14;pointer-events:none;}
+.dx-banner:after{content:"";position:absolute;right:210px;bottom:-18px;font-size:110px;opacity:.14;pointer-events:none;}
 .dx-shield{font-size:52px;filter:drop-shadow(0 0 16px rgba(245,179,1,.75));}
 .dx-banner-txt{flex:1;min-width:0;position:relative;z-index:2;}
 .dx-banner-txt h1{font-size:30px;color:#fff;letter-spacing:-.4px;}
@@ -624,3 +624,18 @@ body.nx-compact main{padding-top:20px;}
   .dx-mini{padding:9px;}
   .dx-mini b{font-size:13px;}
 }
+
+/* Premium SVG icons (Lucide, free ISC) — emoji ki jagah */
+.nx-ic{display:inline-flex;align-items:center;justify-content:center;vertical-align:-0.18em;line-height:0;flex-shrink:0;}
+.nx-ic svg{width:1.12em;height:1.12em;display:block;}
+.nx-ic-gold{color:#f5b301;filter:drop-shadow(0 0 7px rgba(245,179,1,.65));}
+.nx-ico{color:var(--c,#f5b301);}
+.nx-ico .nx-ic svg{width:1.15em;height:1.15em;filter:drop-shadow(0 0 8px color-mix(in srgb,var(--c,#f5b301) 70%,transparent));}
+.nx-nav button .nx-ic{font-size:17px;color:var(--c,#9fb0cc);}
+.nx-nav button.active .nx-ic{color:#141000;filter:none;}
+.nx-panel h3 .nx-ic,.section-title .nx-ic{color:var(--gold,#f5b301);margin-right:2px;}
+.dx-shield{color:#f5b301;}
+.dx-mini-ico .nx-ic,.dx-mistake-ico .nx-ic,.dx-motivate-ico .nx-ic{color:var(--c,#f5b301);}
+.btn .nx-ic,button .nx-ic{vertical-align:-0.22em;}
+.badge .nx-ic svg{width:.95em;height:.95em;}
+th .nx-ic{color:var(--gold,#f5b301);}
