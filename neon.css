@@ -223,3 +223,7 @@ th,td{padding:10px 12px!important;white-space:nowrap;}
 .nx-kpi-spark{margin-top:auto;padding-top:12px;}
 .nx-kpi-spark svg{display:block;width:100%;height:30px;}
 @media(max-width:820px){.nx-kpi{min-height:158px;padding:16px;}.nx-kpi .v{font-size:34px;}.nx-kpi .l{font-size:13.5px;}}
+
+.nx-journal-grid{margin-top:6px;align-items:stretch;}
+.nx-journal-grid .nx-card{display:flex;flex-direction:column;}
+.nx-journal-grid .nx-open-btn{margin-top:auto;}

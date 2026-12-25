@@ -192,9 +192,7 @@ function journalHtml(){
    +'<span>Last<b>'+(last&&last.date?esc(last.date.slice(5)):'—')+'</b></span></div>'
    +'<button class="btn btn-gold nx-open-btn">Setup Kholo →</button></div>';
  }).join('');
- return '<section class="nx-hero">'+heroArt()
-  +'<h1>📓 Trading <b>Journal</b></h1><p>Jis setup ko fill karna hai, us par click karo — rules, checklist, entries aur Excel export andar milega.</p></section>'
-  +'<div class="section-title">Sab Setups</div><div class="nx-grid nx-grid-5">'+cards+'</div>';
+ return '<div class="nx-grid nx-grid-5 nx-journal-grid">'+cards+'</div>';
 }
 function backBarHtml(){
  var s=null;STRATS.forEach(function(x){if(x.tab===window.cur)s=x;});
@@ -242,9 +240,8 @@ window.nxBackupImport=function(input){
 };
 function backupHtml(){
  var counts=STRATS.map(function(s){return '<div class="r" style="display:flex;gap:10px;padding:10px 12px;border:1px solid var(--border);border-radius:12px;margin:8px 0;color:var(--text2)"><span>'+s.icon+' <b style="color:#fff">'+esc(s.name)+'</b></span><b style="margin-left:auto;font-family:var(--mono);color:#fff">'+entries(s).length+' entries</b></div>';}).join('');
- return '<section class="nx-hero"><h1>💾 Backup &amp; <b>Export</b></h1><p>Journal data sirf is browser me hai. Backup file sambhal kar rakho — browser change ho to yahin se wapas import kar lena.</p></section>'
-  +'<div class="nx-bottom" style="grid-template-columns:1fr 1fr"><div class="nx-panel"><h3>⬇ Poora Backup (JSON)</h3>'
-  +'<p class="muted" style="margin-bottom:14px">Sab strategies, discipline notes aur settings ek file me.</p>'
+ return '<div class="nx-bottom" style="grid-template-columns:1fr 1fr"><div class="nx-panel"><h3>⬇ Poora Backup (JSON)</h3>'
+  +'<p class="muted" style="margin-bottom:14px">Journal data sirf is browser me hai. Sab strategies, discipline notes aur settings ek file me — browser change ho to yahin se import kar lena.</p>'
   +'<button class="btn btn-gold" onclick="nxBackupDownload()">Backup Download Karo</button>'
   +'<h3 style="margin-top:24px">⬆ Backup Import</h3><p class="muted" style="margin-bottom:12px">Pehle download ki hui HassanFX backup file chuno.</p>'
   +'<input type="file" accept=".json,application/json" onchange="nxBackupImport(this)" style="color:var(--text2)"></div>'
