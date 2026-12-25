@@ -97,7 +97,8 @@ function renderCRT(){
 
   // Table
   html+='<div class="trades-wrap"><div class="tw-header"><span class="tw-title">CRT Setups</span>'
-      +'<span class="tw-badge">'+arr.length+' entries</span></div><div class="tbl-wrap"><table>'
+      +'<span style="display:flex;align-items:center;gap:8px;"><span class="tw-badge">'+arr.length+' entries</span>'
+      +'<button class="btn btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="crtExport()">⬇ Excel Export</button></span></div><div class="tbl-wrap"><table>'
       +'<thead><tr><th>Date</th><th>Purge</th><th>Session</th><th>Dir</th><th>Key Level</th>'
       +'<th>Checklist</th><th>Entry</th><th>SL</th><th>TP1</th><th>TP2</th><th>Result</th><th>Notes</th><th></th></tr></thead><tbody>';
   if(!arr.length){
@@ -144,4 +145,25 @@ function crtDelete(id){
   crtSave(crtLoad().filter(e=>e.id!==id));
   if(typeof toast==='function') toast('CRT setup delete ho gaya.');
   renderCRT();
+}
+
+// ── EXCEL EXPORT ──────────────────────────────────────────
+function crtExport(){
+  const arr=crtLoad().slice().sort((a,b)=>a.id-b.id);
+  if(!arr.length){ if(typeof toast==='function') toast('Export ke liye pehle koi CRT setup save karo.'); return; }
+  const yn=v=>v?'Yes':'No';
+  const rows=arr.map(e=>({
+    'Date':e.date||'', 'Purge Hour':e.purge||'', 'Session':e.session||'',
+    'Direction':e.dir||'', 'Key Level':e.keyLevel||'',
+    'Key Level Tha':yn(e.keyLevelTha), 'Candle Strong':yn(e.strong),
+    'TBS Hua':yn(e.tbs), 'A+ TBS':yn(e.aPlus), 'Model #1 Bana':yn(e.model1),
+    'Entry Li':yn(e.entryTaken),
+    'Entry':e.entry||'', 'SL':e.sl||'', 'TP1':e.tp1||'', 'TP2':e.tp2||'',
+    'Result':e.result||'', 'Notes':e.notes||''
+  }));
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'CRT Journal');
+  XLSX.writeFile(wb,'CRT-Journal.xlsx');
+  if(typeof toast==='function') toast('CRT journal Excel me export ho gaya.');
 }

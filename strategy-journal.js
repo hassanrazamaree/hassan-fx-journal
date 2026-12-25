@@ -124,7 +124,8 @@ function renderStrategy(key){
 
   // Table
   html+='<div class="trades-wrap"><div class="tw-header"><span class="tw-title">'+cfg.name+' Setups</span>'
-      +'<span class="tw-badge">'+arr.length+' entries</span></div><div class="tbl-wrap"><table>'
+      +'<span style="display:flex;align-items:center;gap:8px;"><span class="tw-badge">'+arr.length+' entries</span>'
+      +'<button class="btn btn-ghost" style="padding:6px 14px;font-size:12px;" onclick="stratExport(\''+key+'\')">⬇ Excel Export</button></span></div><div class="tbl-wrap"><table>'
       +'<thead><tr><th>Date</th><th>Session</th><th>Dir</th>'
       +(cfg.models?'<th>Model</th>':'')
       +(cfg.checklist?'<th>Checklist</th>':'')
@@ -173,4 +174,24 @@ function stratDelete(key,id){
   stratSave(key,stratLoad(key).filter(e=>e.id!==id));
   if(typeof toast==='function') toast('Setup delete ho gaya.');
   renderStrategy(key);
+}
+
+// ── EXCEL EXPORT ──────────────────────────────────────────
+function stratExport(key){
+  const cfg=STRAT_CONFIG[key];
+  const arr=stratLoad(key).slice().sort((a,b)=>a.id-b.id);
+  if(!arr.length){ if(typeof toast==='function') toast('Export ke liye pehle koi setup save karo.'); return; }
+  const rows=arr.map(e=>{
+    const r={'Date':e.date||'', 'Session':e.session||'', 'Direction':e.dir||''};
+    if(cfg.models) r['Entry Model']=e.model||'';
+    if(cfg.checklist) cfg.checklist.forEach((c,i)=>{ r[c]=(e.checks&&e.checks[i])?'Yes':'No'; });
+    r['Entry']=e.entry||''; r['SL']=e.sl||''; r['TP1']=e.tp1||''; r['TP2']=e.tp2||'';
+    r['Result']=e.result||''; r['Notes']=e.notes||'';
+    return r;
+  });
+  const ws=XLSX.utils.json_to_sheet(rows);
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,cfg.name.slice(0,31));
+  XLSX.writeFile(wb,cfg.name.replace(/[^A-Za-z0-9]+/g,'-')+'-Journal.xlsx');
+  if(typeof toast==='function') toast(cfg.name+' journal Excel me export ho gaya.');
 }

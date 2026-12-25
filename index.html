@@ -18,8 +18,8 @@
 <script src="local-store.js?v=20261224-4"></script>
 <script src="journal-ui.js?v=20261224-4"></script>
 <script src="forward-ui.js"></script>
-<script src="crt-journal.js?v=5"></script>
-<script src="strategy-journal.js?v=4"></script>
+<script src="crt-journal.js?v=6"></script>
+<script src="strategy-journal.js?v=5"></script>
 <style>
 :root {
   --bg:#080d18;--s1:#0e1523;--s2:#141d2e;--s3:#1a2440;
@@ -379,15 +379,15 @@ main{max-width:1250px;}
       <div class="ts-val" id="tb-sync"><span class="sync-dot sync-loading"></span>Syncing...</div>
       <div class="ts-lbl">Local storage</div>
     </div>
-    <div class="ts">
+    <div class="ts" id="ts-balance">
       <div class="ts-val" id="tb-balance">$0.00</div>
       <div class="ts-lbl">Journal P&L / Balance</div>
     </div>
-    <div class="ts">
+    <div class="ts" id="ts-wr">
       <div class="ts-val" id="tb-wr" style="color:var(--blue)">—</div>
       <div class="ts-lbl">Win Rate</div>
     </div>
-    <div class="ts">
+    <div class="ts" id="ts-trades">
       <div class="ts-val" id="tb-trades" style="color:var(--text2)">0</div>
       <div class="ts-lbl">Trades</div>
     </div>
@@ -608,6 +608,13 @@ function updateTopbar(){
   document.getElementById('tb-wr').textContent=gs.closed>0?gs.wr+'%':'—';
   document.getElementById('tb-trades').textContent=gs.total;
   document.getElementById('topbar-phase-label').textContent=phLabel;
+  // Strategy tabs (CRT/Midnight/Morning/MS Fib) par global count nahi dikhana —
+  // wahan sirf usi strategy ke apne stats dikhte hain.
+  const stratTab=(cur===-9||cur===-10||cur===-11||cur===-12);
+  for(const id of ['ts-balance','ts-wr','ts-trades']){
+    const el=document.getElementById(id);
+    if(el) el.style.display=stratTab?'none':'';
+  }
 }
 
 // ── TABS ──────────────────────────────────────────────────
